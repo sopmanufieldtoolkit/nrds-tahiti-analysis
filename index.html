@@ -5195,21 +5195,42 @@ function nrdsBirdRowsToSurveys(){
   // that is how table 10161 "invasive_birds_surve" came through on 2026-12-11.
   const contactRows = (nrdsBirdRaw.contacts && nrdsBirdRaw.contacts.length) ? nrdsBirdRaw.contacts : (nrdsBirdRaw.main || []);
   for (const c of contactRows){
-    const sp = nrdsCode(nrdsPick(c, ['contacts_species', 'contact_log_one_row_species']), [['common myna','myna'],['red','bulbul'],['wattled','wattled'],['king','kingfisher'],['pigeon','pigeon'],['other','other']]);
-    if (!sp) continue;
-    const interRaw = nrdsPick(c, ['contacts_interaction', 'contact_log_one_row_interaction']);
+    // Since 2026-12-10 (Marco): one repeating section PER SPECIES, shown in NRDS only when that
+    // species' seen/heard count is > 0, one row per bird. Questions are "<Tok> detection",
+    // "<Tok> distance band", ... so columns contain "<tok>_det", "<tok>_dis", "<tok>_beh", "<tok>_hei",
+    // "<tok>_int" (whatever section prefix and 30-char truncation Metabase adds). The species is the
+    // token. Older rows (single "Contacts" section with a Species question) fall through to the
+    // legacy contacts_* / contact_log_one_row_* columns below.
+    let sp = null; const f = {};
+    for (const k of Object.keys(c)){
+      const m = k.match(/(?:^|_)(myna|bulbul|wattled|kingfisher|pigeon|other)_(det|dis|beh|hei|int)/);
+      if (m && c[k] != null && c[k] !== ''){ sp = m[1]; f[m[2]] = c[k]; }
+      if (/other_species_n/.test(k) && c[k] != null && c[k] !== '') f.name = c[k];
+    }
+    if (sp && !f.det && !f.dis) continue; // empty table row (e.g. the always-visible "Other species" section)
+    if (!sp){
+      sp = nrdsCode(nrdsPick(c, ['contacts_species', 'contact_log_one_row_species']), [['common myna','myna'],['red','bulbul'],['wattled','wattled'],['king','kingfisher'],['pigeon','pigeon'],['other','other']]);
+      if (!sp) continue;
+      f.det = nrdsPick(c, ['contacts_detection', 'contact_log_one_row_detection']);
+      f.dis = nrdsPick(c, ['contacts_distance', 'contact_log_one_row_distance']);
+      f.beh = nrdsPick(c, ['contacts_behaviour', 'contact_log_one_row_behaviour']);
+      f.hei = nrdsPick(c, ['contacts_height', 'contact_log_one_row_height']);
+      f.int = nrdsPick(c, ['contacts_interaction', 'contact_log_one_row_interaction']);
+      f.name = nrdsPick(c, ['contacts_other', 'contact_log_one_row_other']);
+    }
+    const interRaw = f.int;
     let interLabels = [];
     if (Array.isArray(interRaw)) interLabels = interRaw;
     else if (interRaw){ try { const j = JSON.parse(interRaw); interLabels = Array.isArray(j) ? j : [String(interRaw)]; } catch(e){ interLabels = String(interRaw).split(/[;,|\n]/); } }
     const inter = interLabels.map(l => { const s = normalizeCategory(l); const t = IBS_INTER_TYPES.find(([, lab]) => normalizeCategory(lab) === s || s.startsWith(normalizeCategory(lab).slice(0, 18))); return t ? t[0] : null; }).filter(Boolean);
     const entry = {
       auto: false, species: sp,
-      det: nrdsCode(nrdsPick(c, ['contacts_detection', 'contact_log_one_row_detection']), [['seen+heard','SH'],['seen heard','SH'],['seen','S'],['heard','H']]) || 'SH',
-      dist: nrdsCode(nrdsPick(c, ['contacts_distance', 'contact_log_one_row_distance']), [['0-30','0-30m'],['30-50','30-50m'],['50-100','50-100m'],['>100','gt100m']]) || '',
-      beh: nrdsCode(nrdsPick(c, ['contacts_behaviour', 'contact_log_one_row_behaviour']), [['f','F'],['p','P'],['t','T'],['v','V'],['o','O']]) || 'P',
-      height: nrdsCode(nrdsPick(c, ['contacts_height', 'contact_log_one_row_height']), [['c','C'],['m','M'],['g','G']]) || 'C',
+      det: nrdsCode(f.det, [['seen+heard','SH'],['seen heard','SH'],['seen','S'],['heard','H']]) || 'SH',
+      dist: nrdsCode(f.dis, [['0-30','0-30m'],['30-50','30-50m'],['50-100','50-100m'],['>100','gt100m']]) || '',
+      beh: nrdsCode(f.beh, [['f','F'],['p','P'],['t','T'],['v','V'],['o','O']]) || 'P',
+      height: nrdsCode(f.hei, [['c','C'],['m','M'],['g','G']]) || 'C',
     };
-    if (sp === 'other') entry.name = String(nrdsPick(c, ['contacts_other', 'contact_log_one_row_other']) || '');
+    if (sp === 'other') entry.name = String(f.name || '');
     if (inter.length) entry.inter = inter;
     const sid = String(c.survey_id);
     if (!contactsBySurvey.has(sid)) contactsBySurvey.set(sid, []);

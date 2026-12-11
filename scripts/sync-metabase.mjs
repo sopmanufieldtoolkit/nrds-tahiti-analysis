@@ -381,9 +381,9 @@ async function main() {
 // NRDS "Invasive Birds Survey" template (created 2026-12-11, NRDS template id 7134) — the NRDS twin
 // of the Field Toolkit's own IBS point-count form (Supabase bird_surveys). Its Metabase table ids
 // aren't known yet (they only appear once NRDS replicates the new template), so they're found by
-// name on every run instead of hardcoded: the main table, plus the "Contacts" repeating section,
-// which Metabase exposes as a separate table (one row per contact, parent columns repeated — same
-// shape as Habitat Restoration Espèce, table 9727). Both are written as raw passthrough (column names
+// name on every run instead of hardcoded: the main table, plus the per-species contact sections,
+// which Metabase exposes as separate tables (one row per contact, parent columns repeated — same
+// shape as Habitat Restoration Espèce, table 9727). All are written as raw passthrough (column names
 // as Metabase gives them, geometry converted to EWKT) and mapped to the bird_surveys shape in
 // index.html (nrdsBirdRowsToSurveys()), so a count entered in NRDS and one entered in the Toolkit
 // end up as identical rows for the analysis. Never fatal, and never blanks an existing file.
@@ -396,25 +396,36 @@ async function syncInvasiveBirdsSurvey() {
     const candidates = tables.filter(isBirds);
     console.log(`Invasive Birds Survey tables found: ${candidates.map((t) => `${t.id} "${t.name}" / "${t.display_name}"`).join('; ') || 'none yet'}`);
     if (!candidates.length) return;
-    const contactsTable = candidates.find((t) => /contact/i.test(`${t.name} ${t.display_name}`));
-    const mainTable = candidates.filter((t) => t !== contactsTable).sort((a, b) => a.name.length - b.name.length)[0];
-    const toRows = ({ cols, rows }) => rows.map((row) => {
-      const o = {};
+    // Since 2026-12-10 the contacts are one repeating section PER SPECIES (Common Myna, Red-vented
+    // Bulbul, Wattled Honeyeater, King Fisher, Pigeon vert, Other species), each shown in NRDS only when
+    // that species' seen/heard count is > 0, one row per bird. NRDS exposes every repeating section as
+    // its own Metabase table (main name + section view name), so: main = shortest name, every other
+    // table = a contacts section. Their rows are concatenated, tagged with the source table name.
+    const mainTable = candidates.slice().sort((a, b) => a.name.length - b.name.length)[0];
+    const sectionTables = candidates.filter((t) => t !== mainTable);
+    const toRows = ({ cols, rows }, extra = {}) => rows.map((row) => {
+      const o = { ...extra };
       cols.forEach((c, i) => {
         const v = row[i];
         o[c] = (typeof v === 'string' && /^010[1-3]000020E6100000/i.test(v)) ? ewkbHexToEwkt(v) : v; // EWKB hex point -> EWKT
       });
       return o;
     });
-    if (mainTable) {
-      const rows = toRows(await queryTable(mainTable.id, 'Invasive Birds Survey'));
-      // Written even when empty: the query succeeded, so an empty table means every record was deleted in NRDS.
-      await writeJson('data/live/nrds_bird_surveys.json', rows);
+    const rows = toRows(await queryTable(mainTable.id, 'Invasive Birds Survey'));
+    // Written even when empty: the query succeeded, so an empty table means every record was deleted in NRDS.
+    await writeJson('data/live/nrds_bird_surveys.json', rows);
+    const contacts = [];
+    let sectionsOk = true;
+    for (const t of sectionTables) {
+      try {
+        contacts.push(...toRows(await queryTable(t.id, `Invasive Birds Survey — ${t.name}`, ['survey_id']), { _section: t.name }));
+      } catch (e) {
+        sectionsOk = false;
+        console.warn(`Invasive Birds Survey section ${t.id} "${t.name}" failed (non-fatal):`, e.message);
+      }
     }
-    if (contactsTable) {
-      const rows = toRows(await queryTable(contactsTable.id, 'Invasive Birds Survey — Contacts', ['survey_id']));
-      await writeJson('data/live/nrds_bird_contacts.json', rows);
-    }
+    // Only rewritten when every section read fine, so one failing section never drops all contacts.
+    if (sectionsOk) await writeJson('data/live/nrds_bird_contacts.json', contacts);
   } catch (e) {
     console.warn('Invasive Birds Survey sync failed (non-fatal, rest of the sync is unaffected):', e.message);
   }
