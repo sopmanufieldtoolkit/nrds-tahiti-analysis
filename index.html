@@ -5287,6 +5287,16 @@ function nrdsBirdRowsToSurveys(){
     const wind = parseInt(String(nrdsPick(r, ['wind']) ?? ''), 10);
     const interTypes = [...new Set(log.flatMap(c => c.inter || []))];
     const interSpecies = [...new Set(log.filter(c => c.inter && c.inter.length).map(c => c.species === 'other' ? (c.name || 'other') : c.species))];
+    // Seen/heard per species: from the old count questions when the record has them, otherwise
+    // (template without counts, since 2026-12-10) from the Bird contacts rows: Seen and Seen+Heard
+    // count as seen, Heard as heard.
+    const cnt = { myna: 'common_myna', bulbul: 'red_vented_bulbul', wattled: 'wattled_honeyeater', kingfisher: 'king_fisher', pigeon: 'pigeon_vert' };
+    const hasCountCols = Object.values(cnt).some(p => nrdsPick(r, [p + '_seen', p + '_heard']) != null);
+    const counts = {};
+    for (const [sp, p] of Object.entries(cnt)){
+      counts[sp + '_seen'] = hasCountCols ? nrdsInt(nrdsPick(r, [p + '_seen'])) : log.filter(c => c.species === sp && c.det !== 'H').length;
+      counts[sp + '_heard'] = hasCountCols ? nrdsInt(nrdsPick(r, [p + '_heard'])) : log.filter(c => c.species === sp && c.det === 'H').length;
+    }
     return {
       id: 'nrds-' + sid, source: 'nrds', nrds_survey_id: r.survey_id,
       date: String(nrdsPick(r, ['date']) || '').slice(0, 10),
@@ -5305,11 +5315,7 @@ function nrdsBirdRowsToSurveys(){
       canopy_dominant: nrdsPick(r, ['dominant']) || null,
       spathodea_flowering: nrdsCode(nrdsPick(r, ['spathodea']), [['absent','absent'],['low','low'],['medium','medium'],['high','high']]),
       miconia_understorey: nrdsCode(nrdsPick(r, ['miconia']), [['absent','absent'],['low','low'],['medium','medium'],['high','high']]),
-      myna_seen: nrdsInt(nrdsPick(r, ['common_myna_seen'])), myna_heard: nrdsInt(nrdsPick(r, ['common_myna_heard'])),
-      bulbul_seen: nrdsInt(nrdsPick(r, ['red_vented_bulbul_seen'])), bulbul_heard: nrdsInt(nrdsPick(r, ['red_vented_bulbul_heard'])),
-      wattled_seen: nrdsInt(nrdsPick(r, ['wattled_honeyeater_seen'])), wattled_heard: nrdsInt(nrdsPick(r, ['wattled_honeyeater_heard'])),
-      kingfisher_seen: nrdsInt(nrdsPick(r, ['king_fisher_seen'])), kingfisher_heard: nrdsInt(nrdsPick(r, ['king_fisher_heard'])),
-      pigeon_seen: nrdsInt(nrdsPick(r, ['pigeon_vert_seen'])), pigeon_heard: nrdsInt(nrdsPick(r, ['pigeon_vert_heard'])),
+      ...counts,
       pomarea_detected: nrdsCode(nrdsPick(r, ['pomarea']), [['not','no'],['detected - singing','yes_singing'],['detected singing','yes_singing'],['detected - seen','yes_seen'],['detected seen','yes_seen'],['new','new_territory'],['territory','unknown']]) || 'no',
       monarch_interaction: interTypes.length ? interTypes.join('|') : 'none',
       monarch_interaction_species: interSpecies.length ? interSpecies.join('|') : null,
