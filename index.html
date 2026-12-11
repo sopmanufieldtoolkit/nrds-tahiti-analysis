@@ -2039,6 +2039,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <button class="secondary" onclick="addZoneRow()">+ Add row</button>
       </span>
     </div>
+    <div id="butaudDropZone" style="border:2px dashed var(--border);border-radius:8px;padding:14px;margin-bottom:12px;text-align:center;background:#f7faf6;"
+      ondragover="event.preventDefault();this.style.background='#e3f0e1';" ondragleave="this.style.background='#f7faf6';"
+      ondrop="event.preventDefault();this.style.background='#f7faf6';if(event.dataTransfer.files[0]) readButaudImportFile(event.dataTransfer.files[0]);">
+      <b>📥 Import a new Butaud survey</b> — drop the Excel (.xlsx) or CSV file here, or
+      <label style="text-decoration:underline;cursor:pointer;">choose a file<input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="if(this.files[0]) readButaudImportFile(this.files[0]);this.value='';"></label>
+      <div class="muted" style="margin-top:6px;font-size:12px;">Same format as Butaud's workbook: one sheet per valley (or a <i>Vallee</i> column in a CSV), a <i>Nom</i> column, and one column per survey named like
+        <i>Gestion sous bois decembre 2026</i>, <i>Plantations decembre 2026</i>, <i>Vegetation decembre 2026</i>. Each new survey becomes a new column below and is used automatically as the most recent one.
+        <a href="#" onclick="downloadButaudTemplate();return false;">Download the 2023-2025 Butaud workbook</a> to use as a template.</div>
+      <div id="butaudImportPreview" style="margin-top:10px;text-align:left;"></div>
+    </div>
     <div id="editHistSaveStatus" style="margin-bottom:8px;"></div>
     <div id="editHistTableContainer"></div>
   </div>
@@ -12073,6 +12083,162 @@ async function addDynamicColumn(){
   } catch(err) {
     alert('Could not add column: ' + (err.message || err));
   }
+}
+/* ---------------- Butaud survey import (drag & drop .xlsx / .csv) ---------------- */
+// Marco, 2026-12-10: future Butaud/JF surveys are imported straight from their file instead of typed
+// cell by cell. Same layout as the embedded 2023-2025 workbook (PAST_DATA_B64): one sheet per valley
+// (or a Vallee/Valley column in a CSV), a "Nom" column, and survey columns named
+// "<Vegetation|Gestion sous bois|Plantations> <month> <year>". Every survey column that isn't one of
+// the 3 fixed embedded periods becomes (or refills, if the same type+month already exists) a dynamic
+// management_unit_periods column — latestHistValue() then picks it up as the zone's most recent value.
+const BUTAUD_MONTHS = { janvier:1, january:1, jan:1, fevrier:2, february:2, fev:2, feb:2, mars:3, march:3, mar:3, avril:4, april:4, avr:4, apr:4,
+  mai:5, may:5, juin:6, june:6, jun:6, juillet:7, july:7, juil:7, jul:7, aout:8, august:8, aug:8, septembre:9, september:9, sept:9, sep:9,
+  octobre:10, october:10, oct:10, novembre:11, november:11, nov:11, decembre:12, december:12, dec:12 };
+let butaudImportPlan = null;
+function parseButaudHeader(h){
+  const s = normalizeCategory(h).replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ');
+  const m = s.match(/^(vegetation|gestion (?:du |de )?sous[ -]?bois|sous[ -]?bois|gestion sb|sb|plantations?)\s+([a-z]+)\.?\s+(\d{4})$/);
+  if (!m || !BUTAUD_MONTHS[m[2]]) return null;
+  const type = m[1].startsWith('veg') ? 'veg' : m[1].startsWith('plant') ? 'plant' : 'sb';
+  const month = BUTAUD_MONTHS[m[2]], year = +m[3];
+  return { type, year, month, header: h, ym: year+'-'+String(month).padStart(2,'0') };
+}
+async function readButaudImportFile(file){
+  const box = document.getElementById('butaudImportPreview');
+  box.innerHTML = 'Reading ' + escapeHtml(file.name) + '…';
+  try {
+    const buf = await file.arrayBuffer();
+    let wb;
+    if (/\.csv$/i.test(file.name)){
+      // French Excel saves CSV as Windows-1252 with ";" separators — handle both that and UTF-8/",".
+      let text = new TextDecoder('utf-8').decode(buf);
+      if (text.includes('�')) text = new TextDecoder('windows-1252').decode(buf);
+      const first = text.split(/\r?\n/)[0];
+      const fs = (first.split(';').length > first.split(',').length) ? ';' : ',';
+      wb = XLSX.read(text, { type: 'string', FS: fs });
+    } else {
+      wb = XLSX.read(buf, { type: 'array' });
+    }
+    butaudImportPlan = buildButaudImportPlan(wb);
+    renderButaudImportPreview();
+  } catch(err){
+    butaudImportPlan = null;
+    box.innerHTML = `<span class="err">Could not read this file: ${escapeHtml(err.message || String(err))}</span>`;
+  }
+}
+function buildButaudImportPlan(wb){
+  const known = allKnownManagementUnits();
+  const byNom = new Map();
+  for (const u of known){ const k = normalizeCategory(u.Nom); if (!byNom.has(k)) byNom.set(k, []); byNom.get(k).push(u); }
+  const fixedYm = Object.values(HIST_PERIOD_DATE).map(d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));
+  const periods = new Map(); // type||ym -> { type, year, month, ym, values: Map(appKey -> raw), fixed, existing }
+  const unmatched = new Set(), badValues = [];
+  for (const sheetName of wb.SheetNames){
+    if (/^total/i.test(sheetName.trim())) continue;
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: null, raw: false });
+    if (!rows.length) continue;
+    const headers = Object.keys(rows[0]);
+    const nomCol = headers.find(h => normalizeCategory(h) === 'nom');
+    if (!nomCol) continue;
+    const valleyCol = headers.find(h => ['vallee','valley'].includes(normalizeCategory(h)));
+    const cols = headers.map(parseButaudHeader).filter(Boolean);
+    for (const r of rows){
+      const nom = r[nomCol] == null ? '' : String(r[nomCol]).trim();
+      if (!nom) continue;
+      const fileValley = valleyCol && r[valleyCol] ? String(r[valleyCol]).trim() : sheetName.trim();
+      // Zone codes are unique across valleys today; the valley (sheet name / column) only breaks a tie.
+      const cands = byNom.get(normalizeCategory(nom)) || [];
+      const unit = cands.length === 1 ? cands[0]
+        : cands.find(u => normalizeCategory(maruapoStorageValley(u.Valley)) === normalizeCategory(maruapoStorageValley(fileValley)));
+      if (!unit){ unmatched.add(nom + ' (' + fileValley + ')'); continue; }
+      for (const c of cols){
+        const raw = r[c.header] == null ? '' : String(r[c.header]).trim();
+        if (!raw) continue;
+        const pk = c.type+'||'+c.ym;
+        if (!periods.has(pk)) periods.set(pk, { ...c, values: new Map(), fixed: fixedYm.includes(c.ym) && c.year <= 2025 });
+        periods.get(pk).values.set(unit.Valley+'||'+unit.Nom, raw);
+        const w = c.type === 'sb' ? SB_WEIGHTS : c.type === 'plant' ? PLANT_WEIGHTS : null;
+        if (w && !(normalizeCategory(raw) in w)) badValues.push(`${unit.Nom} — ${c.header}: "${raw}"`);
+      }
+    }
+  }
+  for (const p of periods.values()){
+    p.existing = dynamicPeriods.find(d => d.type === p.type && d.period_date && d.period_date.slice(0,7) === p.ym) || null;
+  }
+  return { periods: [...periods.values()].sort((a,b) => a.ym === b.ym ? a.type.localeCompare(b.type) : a.ym.localeCompare(b.ym)),
+           unmatched: [...unmatched], badValues };
+}
+function renderButaudImportPreview(){
+  const box = document.getElementById('butaudImportPreview');
+  const plan = butaudImportPlan;
+  if (!plan.periods.length){
+    box.innerHTML = '<span class="err">No survey column found. Columns must be named like "Gestion sous bois decembre 2026", "Plantations decembre 2026", "Vegetation decembre 2026", next to a "Nom" column.</span>';
+    return;
+  }
+  const typeLabel = { sb:'Understory (SB)', plant:'Plantations', veg:'Vegetation' };
+  const toImport = plan.periods.filter(p => !p.fixed);
+  let html = '<table class="preview"><thead><tr><th>Survey column</th><th>Zones with a value</th><th>What happens</th></tr></thead><tbody>';
+  for (const p of plan.periods){
+    const what = p.fixed ? '<span class="muted">already in the app (embedded 2023-2025 data) — skipped</span>'
+      : p.existing ? `fills the existing column <b>${escapeHtml(DYNAMIC_PERIOD_TYPE_LABEL[p.type])} ${escapeHtml(p.existing.label)}</b> (overwrites those zones)`
+      : `<b>new column</b> ${escapeHtml(DYNAMIC_PERIOD_TYPE_LABEL[p.type])} ${escapeHtml(formatPeriodDateLabel(p.ym+'-15'))}`;
+    html += `<tr><td>${escapeHtml(typeLabel[p.type])} — ${escapeHtml(formatPeriodDateLabel(p.ym+'-15'))}</td><td>${p.values.size}</td><td>${what}</td></tr>`;
+  }
+  html += '</tbody></table>';
+  if (plan.unmatched.length) html += `<div class="warn" style="margin-top:6px;">⚠ ${plan.unmatched.length} zone(s) not found in the app, not imported: ${escapeHtml(plan.unmatched.join(', '))}. Add them with "+ Add row" first, then import again.</div>`;
+  if (plan.badValues.length) html += `<div class="warn" style="margin-top:6px;">⚠ ${plan.badValues.length} value(s) not recognised (expected aucune / debutee / rares / un tiers / moitie / effectuee / sans objet) — imported as written but not counted in % until corrected: ${escapeHtml(plan.badValues.slice(0,15).join('; '))}${plan.badValues.length > 15 ? '…' : ''}</div>`;
+  html += toImport.length
+    ? `<div style="margin-top:10px;"><button onclick="applyButaudImport()">Import ${toImport.length} survey column${toImport.length===1?'':'s'}</button> <button class="secondary" onclick="butaudImportPlan=null;document.getElementById('butaudImportPreview').innerHTML='';">Cancel</button> <span id="butaudImportStatus"></span></div>`
+    : '<div class="muted" style="margin-top:8px;">Nothing new to import.</div>';
+  box.innerHTML = html;
+}
+async function applyButaudImport(){
+  const plan = butaudImportPlan;
+  if (!plan) return;
+  if (editHistDirtyRows.size && !confirm('You have unsaved changes in the table that will be discarded. Continue?')) return;
+  const status = document.getElementById('butaudImportStatus');
+  status.textContent = 'Importing…';
+  try {
+    let sort_order = dynamicPeriods.length ? Math.max(...dynamicPeriods.map(p => p.sort_order)) + 1 : 0;
+    let done = 0, cells = 0;
+    for (const p of plan.periods.filter(x => !x.fixed)){
+      let period = p.existing;
+      if (!period){
+        const period_date = p.ym + '-15';
+        const { data, error } = await window.sb.from('management_unit_periods')
+          .insert({ type: p.type, label: formatPeriodDateLabel(period_date), period_date, sort_order: sort_order++ }).select();
+        if (error) throw error;
+        period = data[0];
+        dynamicPeriods = dynamicPeriods.concat(data);
+      }
+      const rows = [...p.values].map(([key, value]) => {
+        const [valley, nom] = key.split('||');
+        return { period_id: period.id, valley: maruapoStorageValley(valley), nom, value, updated_at: new Date().toISOString() };
+      });
+      const { error: e2 } = await window.sb.from('management_unit_period_values').upsert(rows, { onConflict: 'period_id,valley,nom' });
+      if (e2) throw e2;
+      for (const [key, value] of p.values) dynamicPeriodValues.set(period.id+'||'+key, value);
+      done++; cells += rows.length;
+    }
+    butaudImportPlan = null;
+    applyPastDataOverrides();
+    onDataUpdated();
+    editHistDirtyRows.clear();
+    renderEditManagementUnitView();
+    document.getElementById('butaudImportPreview').innerHTML = `<span class="ok">✓ Imported ${done} survey column${done===1?'':'s'} (${cells} values). Map and priority lists now use them as the most recent survey.</span>`;
+  } catch(err){
+    status.innerHTML = `<span class="err">Import failed: ${escapeHtml(err.message || String(err))}${!navigator.onLine ? ' (you appear to be offline)' : ''}</span>`;
+  }
+}
+function downloadButaudTemplate(){
+  const bin = atob(PAST_DATA_B64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = 'Butaud_Management_Units_2023-2025.xlsx';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 // Column-header "🗑": permanently deletes a dynamic column's data for every zone (management_unit_period_values
 // cascades on the FK). Never touches the fixed 2023/2024/2025 columns — those aren't dynamic periods.
