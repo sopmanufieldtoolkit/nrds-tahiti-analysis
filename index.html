@@ -12283,6 +12283,10 @@ const UNIT_MAINT_INTERVAL_MONTHS = 12;
 // the planting date — otherwise they'd sit 500-990 days "overdue" above the recent plantations,
 // for visits nobody could have recorded (Marco, 2026-10-07).
 const PLANT_MAINT_TRACKING_START = '2025-05-01';
+// Marco, 2026-12-10: the PLANTATION MAINTENANCE list only uses data from January 2026 on — plantations
+// and plantation-maintenance visits dated before this are ignored entirely ("tutti i dati di prima non
+// servono"), so older plantations (incl. the Fond Vert import) drop out of that list.
+const PLANT_MAINT_DATA_START = '2026-01-01';
 function plantationMaintIntervalMonths(ageMonths){
   return ageMonths < 12 ? 4 : ageMonths < 36 ? 6 : 12;
 }
@@ -12319,11 +12323,14 @@ function maintenanceStatusByUnit(){
   for (const r of (enriched ? enriched.mainRows : [])){
     if (!r.Unit_Name || !r.Date) continue;
     const d = r.Date.slice(0, 10), z = zoneOf(r.Unit_Name);
+    const countsForPlantMaint = d >= PLANT_MAINT_DATA_START;
     if (r.Action === 'PLANTATION'){
-      if (!z.lastPlantDate || d > z.lastPlantDate){ z.lastPlantDate = d; z.lastPlantIndividuals = +r.Total_Individuals || 0; }
-      else if (d === z.lastPlantDate) z.lastPlantIndividuals += +r.Total_Individuals || 0;
+      if (countsForPlantMaint){
+        if (!z.lastPlantDate || d > z.lastPlantDate){ z.lastPlantDate = d; z.lastPlantIndividuals = +r.Total_Individuals || 0; }
+        else if (d === z.lastPlantDate) z.lastPlantIndividuals += +r.Total_Individuals || 0;
+      }
     } else if (r.Maintenance_Type === 'plantation'){
-      z.plantMaintDates.push(d);
+      if (countsForPlantMaint) z.plantMaintDates.push(d);
     }
     if (r.Action === 'CUTTING' || r.Maintenance_Type === 'unit'){
       if (!z.lastUnitVisit || d > z.lastUnitVisit){ z.lastUnitVisit = d; z.lastUnitVisitAction = r.Action_Label || r.Action; }
@@ -13364,7 +13371,7 @@ function renderPriorityCalcBox(ranked){
     '<b>1st</b> dominant-vegetation tier, <b>absolute</b> — invasive-dominant zones always rank above native-dominant ones, regardless of the criteria below; ' +
     '<b>2nd</b>, ties broken by historical undergrowth-clearing % (Butaud), <b>lowest first</b> — zones already at 100% are excluded from this list entirely, nothing left to cut there; ' +
     '<b>3rd</b>, remaining ties broken by person-hours effort (all recorded Habitat Restoration work in the zone, not just cutting-type sessions) — <b>actual total by default, lowest first</b>; the "use recency-weighted person-hours" checkbox switches this to the same recency-decayed version (<code>e^(−days/τ)</code>, same τ used throughout the app) instead; if still tied, the zone whose most recent action is <b>older</b> goes first.<br>' +
-    '<b>🌿 PLANTATION MAINTENANCE</b> — JF\'s schedule (SOP Manu, 2026-10-07), counted from the zone\'s <b>last plantation</b>: a visit every <b>4 months</b> in its 1st year (3 visits), every <b>6 months</b> in years 2-3, then <b>once a year</b>. Next due = last PLANTATION MAINTENANCE since that plantation (or the plantation itself, if none yet) + the interval for the plantation\'s age at that visit — a late visit restarts the count. Only the most recent plantation drives the calendar (the youngest one needs the most frequent visits). Sorted <b>most overdue first</b>; ties broken by individuals in the last plantation, <b>most first</b>. Maintenance records entered before the 2026-10-07 split (plain "MAINTENANCE") count as plantation maintenance. Maintenance is only recorded on NRDS from May 2025: plantations older than that with no maintenance recorded since start their calendar on '+PLANT_MAINT_TRACKING_START+' instead of their planting date.<br>' +
+    '<b>🌿 PLANTATION MAINTENANCE</b> — JF\'s schedule (SOP Manu, 2026-10-07), counted from the zone\'s <b>last plantation</b>: a visit every <b>4 months</b> in its 1st year (3 visits), every <b>6 months</b> in years 2-3, then <b>once a year</b>. Next due = last PLANTATION MAINTENANCE since that plantation (or the plantation itself, if none yet) + the interval for the plantation\'s age at that visit — a late visit restarts the count. Only the most recent plantation drives the calendar (the youngest one needs the most frequent visits). Sorted <b>most overdue first</b>; ties broken by individuals in the last plantation, <b>most first</b>. Maintenance records entered before the 2026-10-07 split (plain "MAINTENANCE") count as plantation maintenance. Only plantations and plantation-maintenance visits from <b>'+PLANT_MAINT_DATA_START+'</b> on are counted — older plantations are not listed.<br>' +
     '<b>🔁 UNIT MAINTENANCE</b> — every unit <b>once a year</b>: next due = last CUTTING or UNIT MAINTENANCE + 12 months. Lists only zones <b>100% historically cut</b> (Butaud). Order: <b>1st</b> units never cut/maintained on NRDS; <b>2nd</b> area, <b>larger first</b>; <b>3rd</b> latest self-assessment, <b>lowest first</b> (units without one after; before 2026-10-07 the old "% cleaned at the end of the day" of cutting sessions is used); <b>4th</b> most overdue first. Plantation maintenance does not count here, and unit maintenance does not count for plantations. The team\'s latest <b>self-assessment</b> (% of the unit completed, asked on CUTTING / UNIT MAINTENANCE since 2026-10-07) is shown for information — it does not change the order.<br><br>' +
     '<b>Inputs:</b> historical planting% and historical_sous_bois% both from the Butaud historical survey; NRDS individuals planted, action dates, zone surface area, and person-hours (all live NRDS/GIS data).<br>' +
     'These four lists are <b>never blended</b> — a zone can rank high on one, several, or none.<br><br>';
