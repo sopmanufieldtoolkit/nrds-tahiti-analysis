@@ -374,6 +374,49 @@ async function main() {
   } catch (e) {
     console.warn('Habitat Restoration Espèce (table 9727) query failed (non-fatal, rest of the sync is unaffected):', e.message);
   }
+
+  await syncInvasiveBirdsSurvey();
+}
+
+// NRDS "Invasive Birds Survey" template (created 2026-12-11, NRDS template id 7134) — the NRDS twin
+// of the Field Toolkit's own IBS point-count form (Supabase bird_surveys). Its Metabase table ids
+// aren't known yet (they only appear once NRDS replicates the new template), so they're found by
+// name on every run instead of hardcoded: the main table, plus the "Contacts" repeating section,
+// which Metabase exposes as a separate table (one row per contact, parent columns repeated — same
+// shape as Habitat Restoration Espèce, table 9727). Both are written as raw passthrough (column names
+// as Metabase gives them, geometry converted to EWKT) and mapped to the bird_surveys shape in
+// index.html (nrdsBirdRowsToSurveys()), so a count entered in NRDS and one entered in the Toolkit
+// end up as identical rows for the analysis. Never fatal, and never blanks an existing file.
+async function syncInvasiveBirdsSurvey() {
+  try {
+    const res = await fetchWithRetry(`${BASE_URL}/api/table`, { headers: { 'X-API-Key': TOKEN } });
+    if (!res.ok) throw new Error(`GET /api/table: HTTP ${res.status}`);
+    const tables = (await res.json()).filter((t) => t.db_id === DATABASE_ID);
+    const isBirds = (t) => /invasive[\s_]*birds?[\s_]*survey/i.test(`${t.name} ${t.display_name}`);
+    const candidates = tables.filter(isBirds);
+    console.log(`Invasive Birds Survey tables found: ${candidates.map((t) => `${t.id} "${t.name}" / "${t.display_name}"`).join('; ') || 'none yet'}`);
+    if (!candidates.length) return;
+    const contactsTable = candidates.find((t) => /contact/i.test(`${t.name} ${t.display_name}`));
+    const mainTable = candidates.filter((t) => t !== contactsTable).sort((a, b) => a.name.length - b.name.length)[0];
+    const toRows = ({ cols, rows }) => rows.map((row) => {
+      const o = {};
+      cols.forEach((c, i) => {
+        const v = row[i];
+        o[c] = (typeof v === 'string' && /^010[1-3]000020E6100000/i.test(v)) ? ewkbHexToEwkt(v) : v; // EWKB hex point -> EWKT
+      });
+      return o;
+    });
+    if (mainTable) {
+      const rows = toRows(await queryTable(mainTable.id, 'Invasive Birds Survey'));
+      if (rows.length) await writeJson('data/live/nrds_bird_surveys.json', rows);
+    }
+    if (contactsTable) {
+      const rows = toRows(await queryTable(contactsTable.id, 'Invasive Birds Survey — Contacts', ['survey_id']));
+      if (rows.length) await writeJson('data/live/nrds_bird_contacts.json', rows);
+    }
+  } catch (e) {
+    console.warn('Invasive Birds Survey sync failed (non-fatal, rest of the sync is unaffected):', e.message);
+  }
 }
 
 main().catch((e) => {

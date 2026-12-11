@@ -5150,8 +5150,124 @@ let ibsShowTerritories = true;   // Monarch territory outlines on the survey map
 let ibsShowStations = false;
 let ibsUserLocWatchId = null, ibsUserLocFirstFix = true;
 
+/* ---- NRDS "Invasive Birds Survey" template -> same rows as the Toolkit form (Marco, 2026-12-11) ----
+   Counts entered in NRDS (template 7134) arrive via scripts/sync-metabase.mjs as raw Metabase rows in
+   data/live/nrds_bird_surveys.json (+ nrds_bird_contacts.json, one row per "Contacts" section row).
+   They are converted here to exactly the bird_surveys shape and codes the Toolkit form writes, so the
+   analysis treats both sources the same. Column names are matched by prefix because Metabase builds
+   them from the question names (snake_case, truncated at ~30 chars, linked selects get "_<field>"). */
+let nrdsBirdRaw = { main: [], contacts: [] };
+let _lastBirdSupabaseData = null;
+function nrdsPick(r, prefixes){
+  const keys = Object.keys(r);
+  for (const p of prefixes){
+    if (p in r && r[p] != null && r[p] !== '') return r[p];
+    const k = keys.find(k => k.startsWith(p) && !/_id$/.test(k) && r[k] != null && r[k] !== '');
+    if (k) return r[k];
+  }
+  return null;
+}
+function nrdsCode(v, table){
+  if (v == null || v === '') return null;
+  const s = normalizeCategory(v);
+  for (const [prefix, code] of table) if (s.startsWith(prefix)) return code;
+  return null;
+}
+function nrdsLatLon(r){
+  let lat = null, lon = null;
+  for (const k of Object.keys(r)){
+    if (/_lat(itude)?$/.test(k) && r[k] != null) lat = +r[k];
+    if (/_lon(g|gitude)?$/.test(k) && r[k] != null) lon = +r[k];
+  }
+  if (lat == null || lon == null){
+    for (const v of Object.values(r)){
+      const m = typeof v === 'string' && v.match(/POINT\s*\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)/i);
+      if (m){ lon = +m[1]; lat = +m[2]; break; }
+    }
+  }
+  return { lat: isFinite(lat) ? lat : null, lon: isFinite(lon) ? lon : null };
+}
+function nrdsInt(v){ const n = parseInt(v, 10); return isFinite(n) ? n : 0; }
+function nrdsBirdRowsToSurveys(){
+  const contactsBySurvey = new Map();
+  for (const c of (nrdsBirdRaw.contacts || [])){
+    const sp = nrdsCode(nrdsPick(c, ['contacts_species']), [['common myna','myna'],['red','bulbul'],['wattled','wattled'],['king','kingfisher'],['pigeon','pigeon'],['other','other']]);
+    if (!sp) continue;
+    const interRaw = nrdsPick(c, ['contacts_interaction']);
+    let interLabels = [];
+    if (Array.isArray(interRaw)) interLabels = interRaw;
+    else if (interRaw){ try { const j = JSON.parse(interRaw); interLabels = Array.isArray(j) ? j : [String(interRaw)]; } catch(e){ interLabels = String(interRaw).split(/[;,|\n]/); } }
+    const inter = interLabels.map(l => { const s = normalizeCategory(l); const t = IBS_INTER_TYPES.find(([, lab]) => normalizeCategory(lab) === s || s.startsWith(normalizeCategory(lab).slice(0, 18))); return t ? t[0] : null; }).filter(Boolean);
+    const entry = {
+      auto: false, species: sp,
+      det: nrdsCode(nrdsPick(c, ['contacts_detection']), [['seen+heard','SH'],['seen heard','SH'],['seen','S'],['heard','H']]) || 'SH',
+      dist: nrdsCode(nrdsPick(c, ['contacts_distance']), [['0-30','0-30m'],['30-50','30-50m'],['50-100','50-100m'],['>100','gt100m']]) || '',
+      beh: nrdsCode(nrdsPick(c, ['contacts_behaviour']), [['f','F'],['p','P'],['t','T'],['v','V'],['o','O']]) || 'P',
+      height: nrdsCode(nrdsPick(c, ['contacts_height']), [['c','C'],['m','M'],['g','G']]) || 'C',
+    };
+    if (sp === 'other') entry.name = String(nrdsPick(c, ['contacts_other']) || '');
+    if (inter.length) entry.inter = inter;
+    const sid = String(c.survey_id);
+    if (!contactsBySurvey.has(sid)) contactsBySurvey.set(sid, []);
+    contactsBySurvey.get(sid).push(entry);
+  }
+  const lu = pastUnitLookupMap();
+  return (nrdsBirdRaw.main || []).map(r => {
+    const sid = String(r.survey_id);
+    const log = contactsBySurvey.get(sid) || [];
+    const valley = String(nrdsPick(r, ['valley_vallee', 'valley']) || '');
+    const zone = String(nrdsPick(r, ['zone_management_unit', 'zone']) || '');
+    const t = String(nrdsPick(r, ['start_time']) || '').match(/(\d{1,2}):(\d{2})/);
+    const { lat, lon } = nrdsLatLon(r);
+    const wind = parseInt(String(nrdsPick(r, ['wind']) ?? ''), 10);
+    const interTypes = [...new Set(log.flatMap(c => c.inter || []))];
+    const interSpecies = [...new Set(log.filter(c => c.inter && c.inter.length).map(c => c.species === 'other' ? (c.name || 'other') : c.species))];
+    return {
+      id: 'nrds-' + sid, source: 'nrds', nrds_survey_id: r.survey_id,
+      date: String(nrdsPick(r, ['date']) || '').slice(0, 10),
+      time_start: t ? t[1].padStart(2, '0') + ':' + t[2] : null,
+      observer: String(nrdsPick(r, ['observer']) || ''),
+      valley, zone,
+      station_id: String(nrdsPick(r, ['station']) || '') || null,
+      session_number: nrdsInt(nrdsPick(r, ['session'])) || 1,
+      lat, lon,
+      duration_min: nrdsInt(nrdsPick(r, ['duration'])) || 10,
+      sky: nrdsCode(nrdsPick(r, ['sky']), [['clear','clear'],['partly','partly_cloudy'],['overcast','overcast']]),
+      wind_beaufort: isFinite(wind) ? wind : null,
+      rain: nrdsCode(nrdsPick(r, ['rain']), [['none','none'],['light','light'],['heavy','heavy']]),
+      canopy_cover: nrdsCode(nrdsPick(r, ['canopy_cover']), [['<25','lt25'],['25-50','25-50'],['50-75','50-75'],['>75','gt75']]),
+      canopy_height: nrdsCode(nrdsPick(r, ['canopy_height']), [['<5','lt5m'],['5-10','5-10m'],['10-15','10-15m'],['>15','gt15m']]),
+      canopy_dominant: nrdsPick(r, ['dominant']) || null,
+      spathodea_flowering: nrdsCode(nrdsPick(r, ['spathodea']), [['absent','absent'],['low','low'],['medium','medium'],['high','high']]),
+      miconia_understorey: nrdsCode(nrdsPick(r, ['miconia']), [['absent','absent'],['low','low'],['medium','medium'],['high','high']]),
+      myna_seen: nrdsInt(nrdsPick(r, ['common_myna_seen'])), myna_heard: nrdsInt(nrdsPick(r, ['common_myna_heard'])),
+      bulbul_seen: nrdsInt(nrdsPick(r, ['red_vented_bulbul_seen'])), bulbul_heard: nrdsInt(nrdsPick(r, ['red_vented_bulbul_heard'])),
+      wattled_seen: nrdsInt(nrdsPick(r, ['wattled_honeyeater_seen'])), wattled_heard: nrdsInt(nrdsPick(r, ['wattled_honeyeater_heard'])),
+      kingfisher_seen: nrdsInt(nrdsPick(r, ['king_fisher_seen'])), kingfisher_heard: nrdsInt(nrdsPick(r, ['king_fisher_heard'])),
+      pigeon_seen: nrdsInt(nrdsPick(r, ['pigeon_vert_seen'])), pigeon_heard: nrdsInt(nrdsPick(r, ['pigeon_vert_heard'])),
+      pomarea_detected: nrdsCode(nrdsPick(r, ['pomarea']), [['not','no'],['detected - singing','yes_singing'],['detected singing','yes_singing'],['detected - seen','yes_seen'],['detected seen','yes_seen'],['new','new_territory'],['territory','unknown']]) || 'no',
+      monarch_interaction: interTypes.length ? interTypes.join('|') : 'none',
+      monarch_interaction_species: interSpecies.length ? interSpecies.join('|') : null,
+      zone_typology: zoneTypology(lu.get(valley + '||' + zone)).type,
+      contact_log: log.length ? JSON.stringify(log) : null,
+      notes: nrdsPick(r, ['notes']) || null,
+      created_at: r.added || r.created || null,
+    };
+  }).filter(s => s.date);
+}
+async function loadNrdsBirdSurveys(){
+  const get = f => fetch(f, { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []);
+  const [main, contacts] = await Promise.all([get('data/live/nrds_bird_surveys.json'), get('data/live/nrds_bird_contacts.json')]);
+  nrdsBirdRaw = { main: Array.isArray(main) ? main : [], contacts: Array.isArray(contacts) ? contacts : [] };
+  if (nrdsBirdRaw.main.length && _lastBirdSupabaseData) _applyBirdData(_lastBirdSupabaseData);
+}
+loadNrdsBirdSurveys();
+
 function _applyBirdData(data) {
-  birdSurveys = (data || []).map(remapMaruapoRecord);
+  _lastBirdSupabaseData = data || [];
+  let nrdsRows = [];
+  try { nrdsRows = nrdsBirdRowsToSurveys(); } catch(e) { console.warn('NRDS bird surveys: could not convert', e); }
+  birdSurveys = (data || []).concat(nrdsRows).map(remapMaruapoRecord);
   var ids = [], seenId = {};
   for (var _i = 0; _i < birdSurveys.length; _i++) {
     var sid = birdSurveys[_i].station_id;
@@ -7027,7 +7143,7 @@ function researchFmtDate(d){ return d ? new Date(d + 'T12:00:00').toLocaleDateSt
 
 function researchRows(){
   const seen = new Map(), rows = [], dups = [];
-  [...birdSurveys].sort((a, b) => a.id - b.id).forEach(r => {
+  [...birdSurveys].sort((a, b) => (typeof a.id === "number" && typeof b.id === "number") ? a.id - b.id : String(a.id).localeCompare(String(b.id), undefined, { numeric: true })).forEach(r => {
     const keys = Object.keys(r).filter(k => k !== 'id' && k !== 'created_at').sort();
     const key = JSON.stringify(keys.map(k => r[k]));
     if (seen.has(key)){ dups.push([r.id, seen.get(key)]); return; }
@@ -12665,9 +12781,9 @@ function priorityZonesRanked(n){
   // (Marco, 2026-09-07 — re-added after briefly removing it entirely). Unlike TO CUT/TO MAINTAIN,
   // TO PLANT ranks HIGHEST person-hours first (Marco, 2026-09-08: more field effort already
   // invested in a zone means it should be prioritized for planting, not deprioritized).
-  // Only invasive-dominated zones (Marco, 2026-10-09): native-dominated ones no longer listed, and
-  // anthropic / unknown dominance are left out too ('only the invasive dominated').
-  var plant = scored.filter(function(d){ return d.score.cutDominance === 'invasive'; }).sort(function(a,b){
+  // Every zone, whatever its dominant vegetation (Marco, 2026-12-11: the native/invasive criterion
+  // is not needed for TO PLANT — replaces the 2026-10-09 invasive-only filter).
+  var plant = scored.slice().sort(function(a,b){
     if (a.score.histPct !== b.score.histPct) return a.score.histPct - b.score.histPct;
     if (a.score.nrdsCount !== b.score.nrdsCount) return a.score.nrdsCount - b.score.nrdsCount;
     var aEffP = useWeightedPlantEffort ? a.score.weightedEffort : a.score.rawEffort;
@@ -12813,11 +12929,10 @@ function renderPriorityZonesDropdown(ranked){
   var plantRows = plant.map(function(d,i){
     var plantEff = useWeightedPlantEffort ? d.score.weightedEffort : d.score.rawEffort;
     var plantEffLbl = useWeightedPlantEffort ? 'weighted p-h' : 'person-h';
-    // Dominant vegetation classification (native/invasive/anthropic) from the historical Butaud
-    // survey (same "Edit Management Unit" data, same field TO CUT's dominance tier already uses —
-    // see cutDominance below) — info-only here, does not affect the TO PLANT ranking (Marco, 2026-09-15).
-    var domTxt = d.score.cutDominance ? d.score.cutDominance : 'unknown';
-    return priorityBarRow(d, i, 'plantDeficit', maxPlant, '#2ca02c', domTxt+' · '+Math.round(d.score.histPct)+'% historical · '+d.score.nrdsCount+' ind. planted · '+plantEff.toFixed(0)+' '+plantEffLbl, true);
+    // Native/invasive label dropped from TO PLANT (Marco, 2026-12-11); date of the last plantation
+    // added after the individuals planted.
+    var lastPlantTxt = d.score.plantingLatestDate ? ' (last plantation '+String(d.score.plantingLatestDate).slice(0,10)+')' : '';
+    return priorityBarRow(d, i, 'plantDeficit', maxPlant, '#2ca02c', Math.round(d.score.histPct)+'% historical · '+d.score.nrdsCount+' ind. planted'+lastPlantTxt+' · '+plantEff.toFixed(0)+' '+plantEffLbl, true);
   }).join('') || '<div class="muted" style="font-size:12px;padding:4px 6px;">No zone with data.</div>';
   var plantWeightedToggle = '<label class="muted" style="display:flex;align-items:center;gap:5px;font-size:11px;margin-bottom:5px;">' +
     '<input type="checkbox" id="plantWeightedToggle" '+(useWeightedPlantEffort?'checked':'')+' onchange="togglePlantWeightedEffort(this.checked)"> use recency-weighted person-hours</label>';
@@ -13532,7 +13647,7 @@ function renderPriorityCalcBox(ranked){
     '<b>🌱 TO PLANT ranking</b> — a strict cascade, not a blended score (Marco, 2026-09-07): ' +
     '<b>1st</b> the zone\'s most recent historical planting-% survey (Butaud), <b>lowest first</b>; ' +
     '<b>2nd</b>, ties broken by individuals planted by NRDS in the zone, <b>fewest first</b>; ' +
-    '<b>3rd</b>, remaining ties broken by person-hours effort (all recorded Habitat Restoration work in the zone) — <b>actual total by default, highest first</b> (more field effort already invested prioritizes the zone for planting); the "use recency-weighted person-hours" checkbox switches this to the recency-decayed version instead; if still tied, the zone whose most recent action is <b>older</b> goes first. The Dominance shown (native/invasive/anthropic, from the historical Butaud survey — same field as TO CUT\'s dominance tier) is <b>informational only</b> here — it does not change the TO PLANT ranking.<br>' +
+    '<b>3rd</b>, remaining ties broken by person-hours effort (all recorded Habitat Restoration work in the zone) — <b>actual total by default, highest first</b> (more field effort already invested prioritizes the zone for planting); the "use recency-weighted person-hours" checkbox switches this to the recency-decayed version instead; if still tied, the zone whose most recent action is <b>older</b> goes first. All zones are listed, whatever their dominant vegetation (native/invasive plays no role in TO PLANT).<br>' +
     '<b>🪓 TO CUT ranking</b> — same strict-cascade pattern as TO PLANT (Marco, 2026-09-07): ' +
     '<b>1st</b> dominant-vegetation tier, <b>absolute</b> — invasive-dominant zones always rank above native-dominant ones, regardless of the criteria below; ' +
     '<b>2nd</b>, ties broken by historical undergrowth-clearing % (Butaud), <b>lowest first</b> — zones already at 100% are excluded from this list entirely, nothing left to cut there; ' +
@@ -13545,11 +13660,11 @@ function renderPriorityCalcBox(ranked){
     html += '<b>🌱 TO PLANT ranking</b><div class="muted" style="margin:4px 0 10px;">No zone with data.</div>';
   } else {
     html += '<b>🌱 TO PLANT ranking</b><div class="table-scroll" style="margin-top:4px;margin-bottom:10px;"><table class="preview"><thead><tr>' +
-      '<th>#</th><th>Unit</th><th>Dominance</th><th>Historical%</th><th>Ind. planted</th><th>'+(useWeightedPlantEffort ? 'Weighted p-h' : 'Person-h')+'</th><th>Latest action</th></tr></thead><tbody>';
+      '<th>#</th><th>Unit</th><th>Historical%</th><th>Ind. planted</th><th>Last plantation</th><th>'+(useWeightedPlantEffort ? 'Weighted p-h' : 'Person-h')+'</th><th>Latest action</th></tr></thead><tbody>';
     plant.forEach(function(d,i){
       var plantEffTbl = useWeightedPlantEffort ? d.score.weightedEffort : d.score.rawEffort;
-      html += '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(d.unit)+'</td><td>'+escapeHtml(d.score.cutDominance||'unknown')+'</td><td><b>'+Math.round(d.score.histPct)+'%</b></td>' +
-        '<td>'+d.score.nrdsCount+'</td><td>'+plantEffTbl.toFixed(1)+'</td><td>'+(d.score.effortLatestDate || '—')+'</td></tr>';
+      html += '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(d.unit)+'</td><td><b>'+Math.round(d.score.histPct)+'%</b></td>' +
+        '<td>'+d.score.nrdsCount+'</td><td>'+(d.score.plantingLatestDate ? String(d.score.plantingLatestDate).slice(0,10) : '—')+'</td><td>'+plantEffTbl.toFixed(1)+'</td><td>'+(d.score.effortLatestDate || '—')+'</td></tr>';
     });
     html += '</tbody></table></div>';
   }
