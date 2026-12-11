@@ -2156,11 +2156,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
           <input type="checkbox" id="histPriorityToggle" onchange="togglePriorityColor(this.checked)">
           To cut / Unit maintenance (orange/purple urgency)
         </label>
-        <span id="priorityThresholdRow" class="muted" style="display:none;align-items:center;gap:6px;">
-          Split at
-          <input type="range" id="priorityThresholdSlider" min="0" max="100" step="1" value="50" style="width:110px;vertical-align:middle;" oninput="setPriorityCutMaintainThreshold(this.value)">
-          <b id="priorityThresholdValue">50</b>% historical cut
-        </span>
+        <span id="priorityThresholdRow" style="display:none;"></span>
       </div>
     </div>
     <div class="row" id="plantingHistRow" style="margin-bottom:12px;display:none;flex-direction:column;align-items:flex-start;gap:8px;">
@@ -10631,7 +10627,6 @@ function togglePriorityColor(checked){
     document.getElementById('histCleaningToggle').checked = false;
     document.getElementById('histCombinedToggle').checked = false;
   }
-  document.getElementById('priorityThresholdRow').style.display = checked ? 'inline-flex' : 'none';
   renderMap(false);
 }
 // Marco, 2026-09-08: "ci sono pochissimi to cut, e la maggior parte tutti maintain perché?" — with
@@ -10886,7 +10881,7 @@ function renderMap(shouldFit){
   let priorityRankedForMap = null, priorityCutRank = null, priorityMaintainRank = null;
   // Latest self-assessment per zone, shown in every zone popup whatever layer is active.
   const maintStatusForMap = maintenanceStatusByUnit();
-  if (histZoneMode === 'priority'){
+  if (histZoneMode === 'priority' || (mapLayers.has('cleaning') && !histZoneMode)){
     priorityRankedForMap = priorityZonesRanked(Infinity);
     priorityCutRank = new Map();
     priorityRankedForMap.cut.forEach((d, i) => priorityCutRank.set(d.valley+'||'+d.unit, i));
@@ -11023,17 +11018,10 @@ function renderMap(shouldFit){
         fillOpacity = 0.75;
         html += '<br><i>not currently in either the TO CUT or UNIT MAINTENANCE priority list</i>';
       } else {
-        // Which bucket to DISPLAY is a separate, user-adjustable decision (priorityCutMaintainThreshold,
-        // default 50%) from which real list(s) a zone belongs to (maintainIdx/cutIdx, driven by the
-        // fixed MAINTAIN_HIST_THRESHOLD=9% eligibility gate priorityZonesRanked() itself uses) — a zone
-        // with e.g. 30% historical cut is genuinely in BOTH real lists, so the slider just picks which
-        // one to show here. Falls back to whichever single list actually contains the zone if the
-        // slider's preferred bucket isn't one of them (e.g. threshold dragged down to 0).
-        const pctForSplit = (cutIdx != null ? priorityRankedForMap.cut[cutIdx] : priorityRankedForMap.maintain[maintainIdx]).score.histCutPct;
-        const wantMaintain = pctForSplit >= priorityCutMaintainThreshold;
-        const bucket = (wantMaintain && maintainIdx != null) ? 'maintain'
-          : (!wantMaintain && cutIdx != null) ? 'cut'
-          : (maintainIdx != null ? 'maintain' : 'cut');
+        // Since 2026-10-09 the two lists are disjoint (TO CUT = Butaud SB < 100%, UNIT MAINTENANCE =
+        // Butaud SB = 100%), so the bucket is simply the list the zone is in — the old 50% display
+        // slider no longer changed anything and was removed (Marco, 2026-12-10).
+        const bucket = maintainIdx != null ? 'maintain' : 'cut';
         const idx = bucket === 'maintain' ? maintainIdx : cutIdx;
         const total = bucket === 'maintain' ? priorityRankedForMap.maintain.length : priorityRankedForMap.cut.length;
         const d = bucket === 'maintain' ? priorityRankedForMap.maintain[idx] : priorityRankedForMap.cut[idx];
@@ -11055,11 +11043,20 @@ function renderMap(shouldFit){
         priorityBreakdownForBox.push({ unit: u['Nom'], valley: u['Vallee'], bucket, rank: idx+1, total, score: d.score });
       }
     } else if (mapLayers.has('cleaning')){
-      const st = statusMap.get(u['Nom']);
+      // Marco, 2026-12-10: the reference for cleaning is the latest Butaud survey (Dec 2025 today; a
+      // 2026 column is picked up automatically) — the same value the Priority zones lists use, so
+      // the map and the lists always agree. NRDS "% cleaned at the end of the day" was dropped by
+      // NRDS on 2026-08-25 and left every zone grey here.
+      const priKeyC = u['Vallee']+'||'+u['Nom'];
+      const hvC = latestHistValue(pastUnitLookup.get(priKeyC), SB_WEIGHTS, 'SB');
       const actionSummary = zoneCleaningActionSummary(u['Nom']);
-      fillColor = st ? pctColor(st.pct) : '#d8d8d8';
+      fillColor = hvC ? pctColor(hvC.pct) : '#d8d8d8';
       fillOpacity = 0.75;
-      html += st ? `<br>Cleaning % (latest survey ${st.date}): <b>${st.pct}%</b>${st.comment ? `<br><span class="muted">📝 ${escapeHtml(st.comment)}</span>` : ""}` : '<br><i>no cleaning % data</i>';
+      html += hvC ? `<br>Understory management (Butaud, ${hvC.periodLabel}): <b>${hvC.raw}</b> (${hvC.pct}%)` : '<br><i>no Butaud survey data for this unit</i>';
+      const cutIdxC = priorityCutRank.get(priKeyC), mIdxC = priorityMaintainRank.get(priKeyC);
+      html += mIdxC != null ? `<br>Priority list: <b>UNIT MAINTENANCE #${mIdxC+1} of ${priorityRankedForMap.maintain.length}</b>`
+        : cutIdxC != null ? `<br>Priority list: <b>TO CUT #${cutIdxC+1} of ${priorityRankedForMap.cut.length}</b>`
+        : '<br>Priority list: <i>not in TO CUT / UNIT MAINTENANCE</i>';
       html += `<br>Actions recorded: <b>${actionSummary.count}</b>${actionSummary.lastDate ? ` (last: ${actionSummary.lastDate})` : ''}`;
       // Same forest-type/vegetation lines the "Historical plantings" overlay already shows — useful
       // context here too, not just under that historical toggle.
@@ -11512,14 +11509,14 @@ function renderMap(shouldFit){
       <span class="legend-item"><span class="swatch" style="background:${personHoursEffortColor(10,10)}"></span>highest in view</span>
       <span class="legend-item"><span class="swatch" style="background:#d8d8d8"></span>no planting in the selected date range</span><br>`;
   } else if (histZoneMode === 'priority'){
-    legend += `<span class="legend-item"><b>TO CUT / UNIT MAINTENANCE — same ranking as the Field Work "Priority zones to work on" widget</b> (shade = rank within that list, not an independent metric; a zone displays as UNIT MAINTENANCE once its historical undergrowth-clearing % reaches the slider above (currently ${priorityCutMaintainThreshold}%) — see the box below the map):</span>
+    legend += `<span class="legend-item"><b>TO CUT / UNIT MAINTENANCE — same ranking as the Field Work "Priority zones to work on" widget</b> (shade = rank within that list, not an independent metric — see the box below the map):</span>
       <span class="legend-item">
-        <span class="muted" style="margin-right:4px;">TO CUT (&lt;${priorityCutMaintainThreshold}%)</span>
+        <span class="muted" style="margin-right:4px;">TO CUT (Butaud &lt;100%)</span>
         <span style="display:inline-block;width:120px;height:12px;border-radius:3px;margin-right:4px;background:linear-gradient(to right,${cutUrgencyColor(0)},${cutUrgencyColor(1)});vertical-align:middle;border:1px solid var(--border);"></span>
         <span class="muted">lower in the list ── most urgent (#1)</span>
       </span>
       <span class="legend-item">
-        <span class="muted" style="margin-right:4px;">UNIT MAINTENANCE (≥${priorityCutMaintainThreshold}%)</span>
+        <span class="muted" style="margin-right:4px;">UNIT MAINTENANCE (Butaud 100%)</span>
         <span style="display:inline-block;width:120px;height:12px;border-radius:3px;margin-right:4px;background:linear-gradient(to right,${maintainUrgencyColor(0)},${maintainUrgencyColor(1)});vertical-align:middle;border:1px solid var(--border);"></span>
         <span class="muted">lower in the list ── most urgent (#1)</span>
       </span>
@@ -11562,7 +11559,7 @@ function renderMap(shouldFit){
         <span class="legend-item"><span class="swatch" style="background:${pctColor(50)}"></span>50%</span>
         <span class="legend-item"><span class="swatch" style="background:${pctColor(100)}"></span>100%</span>
         <span class="legend-item"><span class="swatch" style="background:#d8d8d8"></span>no data</span>
-        <span class="legend-item">zones = latest "end of day" % recorded for the management unit</span>`;
+        <span class="legend-item">zones = understory management from the latest Butaud survey — same value used by the Priority zones lists</span>`;
     }
     legend += `<span class="legend-item">● (dark outline) = single rat station, when data precision allows it</span>`;
   }
@@ -13749,11 +13746,8 @@ function renderPriorityMapCalcBox(breakdown){
   let html = `<div style="background:#f7faf6;border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:10px;">
     Colors zones by their rank in the same TO CUT / UNIT MAINTENANCE rankings as the Field Work "Priority zones to
     work on" widget (Valley filter and effort-weighting checkboxes there also apply here) — #1 in either list
-    is the deepest color, the last zone in that list is the palest. Which list a zone DISPLAYS under is set by
-    the slider above the map (currently <b>${priorityCutMaintainThreshold}%</b>): a zone whose historical
-    undergrowth-clearing % is at or above that value shows as UNIT MAINTENANCE, even if it's technically still in
-    the TO CUT list too (falls back to whichever single list actually contains the zone if the slider's pick
-    isn't one of them). ${breakdown.length} zone(s) currently in scope are listed below.`;
+    is the deepest color, the last zone in that list is the palest. A zone is in TO CUT when its latest Butaud
+    understory-management survey is below 100%, in UNIT MAINTENANCE when it is at 100%. ${breakdown.length} zone(s) currently in scope are listed below.`;
   if (breakdown.length){
     html += `<div class="table-scroll" style="margin-top:8px;"><table class="preview"><thead><tr>
       <th>Unit</th><th>Valley</th><th>List</th><th>Rank</th><th>Hist. cut %</th><th>Dominant veg.</th><th>Area (ha)</th><th>Person-hours</th><th>Last action</th>
