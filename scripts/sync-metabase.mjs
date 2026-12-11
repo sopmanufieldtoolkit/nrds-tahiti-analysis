@@ -392,7 +392,7 @@ async function syncInvasiveBirdsSurvey() {
     const res = await fetchWithRetry(`${BASE_URL}/api/table`, { headers: { 'X-API-Key': TOKEN } });
     if (!res.ok) throw new Error(`GET /api/table: HTTP ${res.status}`);
     const tables = (await res.json()).filter((t) => t.db_id === DATABASE_ID);
-    const isBirds = (t) => /invasive[\s_]*birds?[\s_]*survey/i.test(`${t.name} ${t.display_name}`);
+    const isBirds = (t) => /invasive[\s_]*birds?/i.test(`${t.name} ${t.display_name}`);
     const candidates = tables.filter(isBirds);
     console.log(`Invasive Birds Survey tables found: ${candidates.map((t) => `${t.id} "${t.name}" / "${t.display_name}"`).join('; ') || 'none yet'}`);
     if (!candidates.length) return;

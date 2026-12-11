@@ -5190,29 +5190,35 @@ function nrdsLatLon(r){
 function nrdsInt(v){ const n = parseInt(v, 10); return isFinite(n) ? n : 0; }
 function nrdsBirdRowsToSurveys(){
   const contactsBySurvey = new Map();
-  for (const c of (nrdsBirdRaw.contacts || [])){
-    const sp = nrdsCode(nrdsPick(c, ['contacts_species']), [['common myna','myna'],['red','bulbul'],['wattled','wattled'],['king','kingfisher'],['pigeon','pigeon'],['other','other']]);
+  // Contacts: the "Contacts" section's own table when Metabase exposes one, otherwise the section's
+  // columns inside the main table (contact_log_one_row_*, one row per contact, parent repeated) —
+  // that is how table 10161 "invasive_birds_surve" came through on 2026-12-11.
+  const contactRows = (nrdsBirdRaw.contacts && nrdsBirdRaw.contacts.length) ? nrdsBirdRaw.contacts : (nrdsBirdRaw.main || []);
+  for (const c of contactRows){
+    const sp = nrdsCode(nrdsPick(c, ['contacts_species', 'contact_log_one_row_species']), [['common myna','myna'],['red','bulbul'],['wattled','wattled'],['king','kingfisher'],['pigeon','pigeon'],['other','other']]);
     if (!sp) continue;
-    const interRaw = nrdsPick(c, ['contacts_interaction']);
+    const interRaw = nrdsPick(c, ['contacts_interaction', 'contact_log_one_row_interaction']);
     let interLabels = [];
     if (Array.isArray(interRaw)) interLabels = interRaw;
     else if (interRaw){ try { const j = JSON.parse(interRaw); interLabels = Array.isArray(j) ? j : [String(interRaw)]; } catch(e){ interLabels = String(interRaw).split(/[;,|\n]/); } }
     const inter = interLabels.map(l => { const s = normalizeCategory(l); const t = IBS_INTER_TYPES.find(([, lab]) => normalizeCategory(lab) === s || s.startsWith(normalizeCategory(lab).slice(0, 18))); return t ? t[0] : null; }).filter(Boolean);
     const entry = {
       auto: false, species: sp,
-      det: nrdsCode(nrdsPick(c, ['contacts_detection']), [['seen+heard','SH'],['seen heard','SH'],['seen','S'],['heard','H']]) || 'SH',
-      dist: nrdsCode(nrdsPick(c, ['contacts_distance']), [['0-30','0-30m'],['30-50','30-50m'],['50-100','50-100m'],['>100','gt100m']]) || '',
-      beh: nrdsCode(nrdsPick(c, ['contacts_behaviour']), [['f','F'],['p','P'],['t','T'],['v','V'],['o','O']]) || 'P',
-      height: nrdsCode(nrdsPick(c, ['contacts_height']), [['c','C'],['m','M'],['g','G']]) || 'C',
+      det: nrdsCode(nrdsPick(c, ['contacts_detection', 'contact_log_one_row_detection']), [['seen+heard','SH'],['seen heard','SH'],['seen','S'],['heard','H']]) || 'SH',
+      dist: nrdsCode(nrdsPick(c, ['contacts_distance', 'contact_log_one_row_distance']), [['0-30','0-30m'],['30-50','30-50m'],['50-100','50-100m'],['>100','gt100m']]) || '',
+      beh: nrdsCode(nrdsPick(c, ['contacts_behaviour', 'contact_log_one_row_behaviour']), [['f','F'],['p','P'],['t','T'],['v','V'],['o','O']]) || 'P',
+      height: nrdsCode(nrdsPick(c, ['contacts_height', 'contact_log_one_row_height']), [['c','C'],['m','M'],['g','G']]) || 'C',
     };
-    if (sp === 'other') entry.name = String(nrdsPick(c, ['contacts_other']) || '');
+    if (sp === 'other') entry.name = String(nrdsPick(c, ['contacts_other', 'contact_log_one_row_other']) || '');
     if (inter.length) entry.inter = inter;
     const sid = String(c.survey_id);
     if (!contactsBySurvey.has(sid)) contactsBySurvey.set(sid, []);
     contactsBySurvey.get(sid).push(entry);
   }
   const lu = pastUnitLookupMap();
-  return (nrdsBirdRaw.main || []).map(r => {
+  const seenSurvey = new Set();
+  const surveyRows = (nrdsBirdRaw.main || []).filter(r => { const k = String(r.survey_id); if (seenSurvey.has(k)) return false; seenSurvey.add(k); return true; });
+  return surveyRows.map(r => {
     const sid = String(r.survey_id);
     const log = contactsBySurvey.get(sid) || [];
     const valley = String(nrdsPick(r, ['valley_vallee', 'valley']) || '');
