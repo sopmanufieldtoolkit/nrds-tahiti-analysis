@@ -5201,23 +5201,37 @@ function nrdsBirdRowsToSurveys(){
     // "<tok>_int" (whatever section prefix and 30-char truncation Metabase adds). The species is the
     // token. Older rows (single "Contacts" section with a Species question) fall through to the
     // legacy contacts_* / contact_log_one_row_* columns below.
-    let sp = null; const f = {};
+    // One row can carry several species (the main table repeats the first row of every section), so
+    // the fields are grouped by species token and each group becomes one contact.
+    const bySp = {};
     for (const k of Object.keys(c)){
+      if (c[k] == null || c[k] === '') continue;
       const m = k.match(/(?:^|_)(myna|bulbul|wattled|kingfisher|pigeon|other)_(det|dis|beh|hei|int)/);
-      if (m && c[k] != null && c[k] !== ''){ sp = m[1]; f[m[2]] = c[k]; }
-      if (/other_species_n/.test(k) && c[k] != null && c[k] !== '') f.name = c[k];
+      if (m) (bySp[m[1]] = bySp[m[1]] || {})[m[2]] = c[k];
+      else if (/other_species_n/.test(k)) (bySp.other = bySp.other || {}).name = c[k];
     }
-    if (sp && !f.det && !f.dis) continue; // empty table row (e.g. the always-visible "Other species" section)
-    if (!sp){
-      sp = nrdsCode(nrdsPick(c, ['contacts_species', 'contact_log_one_row_species']), [['common myna','myna'],['red','bulbul'],['wattled','wattled'],['king','kingfisher'],['pigeon','pigeon'],['other','other']]);
-      if (!sp) continue;
-      f.det = nrdsPick(c, ['contacts_detection', 'contact_log_one_row_detection']);
-      f.dis = nrdsPick(c, ['contacts_distance', 'contact_log_one_row_distance']);
-      f.beh = nrdsPick(c, ['contacts_behaviour', 'contact_log_one_row_behaviour']);
-      f.hei = nrdsPick(c, ['contacts_height', 'contact_log_one_row_height']);
-      f.int = nrdsPick(c, ['contacts_interaction', 'contact_log_one_row_interaction']);
-      f.name = nrdsPick(c, ['contacts_other', 'contact_log_one_row_other']);
+    // Legacy columns: the single "Contacts" section (with a Species question), and the Myna section,
+    // which kept that section's original "contact_log_one_row" view prefix when it became Myna-only.
+    const legacySp = nrdsPick(c, ['contacts_species', 'contact_log_one_row_species']);
+    const legacyDet = nrdsPick(c, ['contacts_detection', 'contact_log_one_row_detection']);
+    if (legacySp || legacyDet){
+      const sp = legacySp ? nrdsCode(legacySp, [['common myna','myna'],['red','bulbul'],['wattled','wattled'],['king','kingfisher'],['pigeon','pigeon'],['other','other']]) : 'myna';
+      if (sp) bySp[sp] = {
+        det: legacyDet,
+        dis: nrdsPick(c, ['contacts_distance', 'contact_log_one_row_distance']),
+        beh: nrdsPick(c, ['contacts_behaviour', 'contact_log_one_row_behaviour']),
+        hei: nrdsPick(c, ['contacts_height', 'contact_log_one_row_height']),
+        int: nrdsPick(c, ['contacts_interaction', 'contact_log_one_row_interaction']),
+        name: nrdsPick(c, ['contacts_other', 'contact_log_one_row_other']),
+      };
     }
+    // A row from a section's own table may also repeat the parent's columns (incl. the first row of
+    // the other sections): keep only that section's species.
+    const secM = c._section && String(c._section).match(/myna|contact_log|bulbul|wattled|king|pigeon|other/);
+    const secSp = secM ? ({ contact_log: 'myna', king: 'kingfisher' }[secM[0]] || secM[0]) : null;
+    for (const [sp, f] of Object.entries(bySp)){
+    if (secSp && sp !== secSp) continue;
+    if (!f.det && !f.dis) continue; // empty table row (e.g. the always-visible "Other species" section)
     const interRaw = f.int;
     let interLabels = [];
     if (Array.isArray(interRaw)) interLabels = interRaw;
@@ -5235,6 +5249,7 @@ function nrdsBirdRowsToSurveys(){
     const sid = String(c.survey_id);
     if (!contactsBySurvey.has(sid)) contactsBySurvey.set(sid, []);
     contactsBySurvey.get(sid).push(entry);
+    }
   }
   const lu = pastUnitLookupMap();
   const seenSurvey = new Set();
