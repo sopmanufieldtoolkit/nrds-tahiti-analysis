@@ -408,11 +408,12 @@ async function syncInvasiveBirdsSurvey() {
     });
     if (mainTable) {
       const rows = toRows(await queryTable(mainTable.id, 'Invasive Birds Survey'));
-      if (rows.length) await writeJson('data/live/nrds_bird_surveys.json', rows);
+      // Written even when empty: the query succeeded, so an empty table means every record was deleted in NRDS.
+      await writeJson('data/live/nrds_bird_surveys.json', rows);
     }
     if (contactsTable) {
       const rows = toRows(await queryTable(contactsTable.id, 'Invasive Birds Survey — Contacts', ['survey_id']));
-      if (rows.length) await writeJson('data/live/nrds_bird_contacts.json', rows);
+      await writeJson('data/live/nrds_bird_contacts.json', rows);
     }
   } catch (e) {
     console.warn('Invasive Birds Survey sync failed (non-fatal, rest of the sync is unaffected):', e.message);
