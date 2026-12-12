@@ -5207,18 +5207,23 @@ function nrdsBirdRowsToSurveys(){
     // group with identical details): Species, Other species name, Number of birds, Detection,
     // Distance band, Behaviour, Height stratum, Interaction. A row with Number = n becomes n contacts,
     // like n individual rows in the Toolkit.
-    const bcSp = nrdsPick(c, ['bird_contacts_species']);
+    // In Metabase (table "bird_contacts", 2026-12-12) the columns kept the section's first view name:
+    // other_species_species, other_species_number_of_birds, other_species_other_detection,
+    // other_species_other_distance_band, other_species_other_behaviour, other_species_other_interaction_*.
+    // Both prefixes are accepted.
+    if (c.template_id != null && +c.template_id !== 7134) continue; // a same-named section of another template
+    const bcSp = nrdsPick(c, ['bird_contacts_species', 'other_species_species']);
     if (bcSp != null || nrdsPick(c, ['bird_contacts_detection']) != null){
       const sp = nrdsCode(bcSp, [['common myna','myna'],['myna','myna'],['red','bulbul'],['bulbul','bulbul'],['wattled','wattled'],['king','kingfisher'],['pigeon','pigeon'],['other','other']]);
       if (!sp) continue;
-      const n = Math.min(50, Math.max(1, nrdsInt(nrdsPick(c, ['bird_contacts_number']) ?? 1)));
+      const n = Math.min(50, Math.max(1, nrdsInt(nrdsPick(c, ['bird_contacts_number', 'other_species_number']) ?? 1)));
       const f = {
-        det: nrdsPick(c, ['bird_contacts_detection']),
-        dis: nrdsPick(c, ['bird_contacts_distance']),
-        beh: nrdsPick(c, ['bird_contacts_behaviour']),
-        hei: nrdsPick(c, ['bird_contacts_height']),
-        int: nrdsPick(c, ['bird_contacts_interaction']),
-        name: nrdsPick(c, ['bird_contacts_other']),
+        det: nrdsPick(c, ['bird_contacts_detection', 'other_species_other_detection', 'other_species_detection']),
+        dis: nrdsPick(c, ['bird_contacts_distance', 'other_species_other_distance', 'other_species_distance']),
+        beh: nrdsPick(c, ['bird_contacts_behaviour', 'other_species_other_behaviour', 'other_species_behaviour']),
+        hei: nrdsPick(c, ['bird_contacts_height', 'other_species_other_height', 'other_species_height']),
+        int: nrdsPick(c, ['bird_contacts_interaction', 'other_species_other_interaction', 'other_species_interaction']),
+        name: nrdsPick(c, ['bird_contacts_other', 'other_species_other_species_n']),
       };
       for (let i = 0; i < n; i++) pushNrdsContact(c, sp, f);
       continue;

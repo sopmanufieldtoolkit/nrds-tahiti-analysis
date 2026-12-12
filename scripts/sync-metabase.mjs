@@ -402,7 +402,14 @@ async function syncInvasiveBirdsSurvey() {
     // its own Metabase table (main name + section view name), so: main = shortest name, every other
     // table = a contacts section. Their rows are concatenated, tagged with the source table name.
     const mainTable = candidates.slice().sort((a, b) => a.name.length - b.name.length)[0];
-    const sectionTables = candidates.filter((t) => t !== mainTable);
+    // Since 2026-12-12 (NRDS automation fixed by Sam): the single "Bird contacts" repeating section is
+    // its own table named after the section only ("bird_contacts", same schema), one row per contact
+    // row with the parent survey's columns repeated.
+    const sectionTables = [
+      ...candidates.filter((t) => t !== mainTable),
+      ...tables.filter((t) => t.schema === mainTable.schema && /^bird[\s_]*contacts?$/i.test(t.name) && !candidates.includes(t)),
+    ];
+    console.log(`Invasive Birds Survey section tables: ${sectionTables.map((t) => `${t.id} "${t.name}"`).join('; ') || 'none'}`);
     const toRows = ({ cols, rows }, extra = {}) => rows.map((row) => {
       const o = { ...extra };
       cols.forEach((c, i) => {
