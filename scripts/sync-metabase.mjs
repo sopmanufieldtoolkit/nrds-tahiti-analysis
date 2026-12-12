@@ -89,6 +89,11 @@ const MAX_PAGES = 500; // safety cap (500 * 2000 = 1M rows) so a repeat of the o
 // \S (not \w) for the table part: table names can contain accents, e.g. "dératisation_checks".
 const STALE_COLUMN_RE = /column\s+\S*\.([a-zA-Z0-9_]+)\s+does not exist/i;
 const MAX_AUTO_EXCLUDE = 10; // safety cap — a real, unrelated failure shouldn't retry forever
+// Metabase reads from a Postgres hot-standby replica. A long paginated read can be cancelled
+// by WAL replay ("canceling statement due to conflict with recovery", SQLSTATE 40001). This is
+// transient, so the failed page is re-requested after a short backoff instead of failing the run.
+const TRANSIENT_QUERY_RE = /conflict with recovery|"state":"40001"|could not serialize access/i;
+const MAX_TRANSIENT_RETRIES = 4;
 
 async function queryTable(tableId, label, orderByFields = ['survey_id'], excludeFields = [], _autoExcluded = new Set()) {
   const start = Date.now();
@@ -108,20 +113,29 @@ async function queryTable(tableId, label, orderByFields = ['survey_id'], exclude
       throw new Error(`Table ${tableId} (${label}) exceeded ${MAX_PAGES} pages — aborting, likely a pagination bug.`);
     }
     const pageStart = Date.now();
-    const res = await fetchWithRetry(`${BASE_URL}/api/dataset`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-API-Key': TOKEN,
-      },
-      body: JSON.stringify({
-        database: DATABASE_ID,
-        type: 'query',
-        query: { 'source-table': tableId, fields, 'order-by': orderBy, page: { page, items: pageSize } },
-      }),
-    });
+    let res;
+    let bodyText = '';
+    for (let attempt = 1; ; attempt++) {
+      res = await fetchWithRetry(`${BASE_URL}/api/dataset`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-Key': TOKEN,
+        },
+        body: JSON.stringify({
+          database: DATABASE_ID,
+          type: 'query',
+          query: { 'source-table': tableId, fields, 'order-by': orderBy, page: { page, items: pageSize } },
+        }),
+      });
+      if (res.ok) break;
+      bodyText = await res.text();
+      if (attempt > MAX_TRANSIENT_RETRIES || !TRANSIENT_QUERY_RE.test(bodyText)) break;
+      const delay = 2000 * attempt;
+      console.warn(`  page ${page}: transient replica conflict on table ${tableId} (${label}), retrying in ${delay}ms (${attempt}/${MAX_TRANSIENT_RETRIES})...`);
+      await new Promise((r) => setTimeout(r, delay));
+    }
     if (!res.ok) {
-      const bodyText = await res.text();
       const staleMatch = bodyText.match(STALE_COLUMN_RE);
       if (staleMatch && !_autoExcluded.has(staleMatch[1]) && _autoExcluded.size < MAX_AUTO_EXCLUDE) {
         console.warn(`Column "${staleMatch[1]}" on table ${tableId} (${label}) no longer exists in Postgres but Metabase's schema cache still lists it — excluding it and retrying.`);
