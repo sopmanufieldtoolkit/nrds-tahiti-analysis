@@ -3593,6 +3593,7 @@ function refreshNrdsData(){
   _lastNrdsRefresh = Date.now();
   fetchHabitatRestoration();
   fetchDeratisation();
+  loadNrdsBirdSurveys();   // NRDS "Invasive Birds Survey" counts (2026-12-12: were only loaded at page load)
 }
 setInterval(refreshNrdsData, NRDS_REFRESH_MS);
 document.addEventListener('visibilitychange', refreshNrdsData);
@@ -5331,11 +5332,15 @@ function nrdsBirdRowsToSurveys(){
     };
   }).filter(s => s.date);
 }
+let _nrdsBirdSig = '[0,0,[]]';
 async function loadNrdsBirdSurveys(){
   const get = f => fetch(f, { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []);
   const [main, contacts] = await Promise.all([get('data/live/nrds_bird_surveys.json'), get('data/live/nrds_bird_contacts.json')]);
   nrdsBirdRaw = { main: Array.isArray(main) ? main : [], contacts: Array.isArray(contacts) ? contacts : [] };
-  if (nrdsBirdRaw.main.length && _lastBirdSupabaseData) _applyBirdData(_lastBirdSupabaseData);
+  // re-apply also when NRDS rows disappear (a count deleted in NRDS must leave the app too)
+  const sig = JSON.stringify([nrdsBirdRaw.main.length, nrdsBirdRaw.contacts.length, nrdsBirdRaw.main.map(r => r.survey_id)]);
+  if (_lastBirdSupabaseData && sig !== _nrdsBirdSig) _applyBirdData(_lastBirdSupabaseData);
+  _nrdsBirdSig = sig;
 }
 loadNrdsBirdSurveys();
 
@@ -7231,6 +7236,7 @@ const RESEARCH_SPECIES = [['bulbul', 'Red-vented Bulbul'], ['myna', 'Common Myna
   ['kingfisher', 'Tahiti Kingfisher'], ['pigeon', 'Pigeon vert']];
 let researchUnblind = false, researchValley = 'all', researchLastRows = [];
 
+function researchMonarch(r){ return r.pomarea_detected === true || /^(yes|true|1|new_territory)/i.test(String(r.pomarea_detected ?? '')); }
 function researchIsBlind(){ return !researchUnblind && localIsoDate(new Date()) < RESEARCH_UNBLIND_DATE; }
 function researchValleyOf(v){ return v === 'Tiapa' ? 'Hopa' : (v === 'Maruapo Aval' || v === 'Vallon Joli') ? 'Maruapo' : v; }
 function researchFmtDate(d){ return d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''; }
@@ -7408,7 +7414,7 @@ function renderResearchPanel(){
   const entryRow = x => {
     const r = x.r;
     const birds = RESEARCH_SPECIES.map(([k]) => (blind && RESEARCH_BLIND_SPECIES.has(k)) ? '' : (x.sp[k] ? `${SHORT[k]} ${x.sp[k]}` : ''))
-      .filter(Boolean).concat(r.pomarea_detected === true || /^(yes|true|1)$/i.test(String(r.pomarea_detected)) ? ['Monarch ✓'] : []).join(' · ');
+      .filter(Boolean).concat(researchMonarch(r) ? ['Monarch ✓'] : []).join(' · ');
     const where = `${escapeHtml(r.zone || x.valley)}${x.terr ? ' · ' + escapeHtml(x.terr[1]) : ''}`;
     return `<tr><td style="white-space:nowrap;">${researchFmtDate(r.date)} ${escapeHtml(String(r.time_start || '').slice(0, 5))}</td><td>${where}</td>` +
       `<td>${escapeHtml(String(r.observer || '').split(' ')[0])}</td><td>${birds || '<span class="muted">—</span>'}</td></tr>`;
@@ -7427,7 +7433,7 @@ function renderResearchPanel(){
       const det = rows.filter(x => x.sp[k] > 0).length;
       return `<tr><td>${lab}</td><td>${researchBar(100 * det / nC, color)}${det}/${rows.length} (${Math.round(100 * det / nC)}%)</td><td>${rows.reduce((s, x) => s + x.sp[k], 0)}</td><td>${rows.reduce((s, x) => s + x.sp30[k], 0)}</td></tr>`;
     }).join('') +
-    (() => { const m = rows.filter(x => x.r.pomarea_detected === true || /^(yes|true|1)$/i.test(String(x.r.pomarea_detected))).length;
+    (() => { const m = rows.filter(x => researchMonarch(x.r)).length;
       return `<tr><td>Tahiti Monarch</td><td>${researchBar(100 * m / nC, '#5b3a8c')}${m}/${rows.length} (${Math.round(100 * m / nC)}%)</td><td class="muted">—</td><td class="muted">—</td></tr>`; })() +
     `</tbody></table>`;
 
