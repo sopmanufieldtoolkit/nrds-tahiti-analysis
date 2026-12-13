@@ -311,7 +311,10 @@ const DERATISATION_CHECKS_MAP = [
   ['Observer', 'observer'],
   ['Zone', zoneFrom('deratisation_checks')],
   ['Passage', 'passage'],
-  ['Derat', 'derat'],
+  // 2026-12-13: the free-text 'Derat' question was removed from the NRDS template and its column
+  // ('derat') is gone from table 8446. Derat now falls back to the Station pick; rows that only
+  // ever had the old free-text code keep it via keepLegacyDerat() below.
+  ['Derat', (r) => r.derat || r.checks_station_station || ''],
   ['Conso', 'conso'],
   // 'Station' question added 2026-09-01 (Select, Source: Templates -> Derat Tahiti), replacing
   // free-text 'Derat' as the intended way to pick a station going forward. Real column name
@@ -326,6 +329,43 @@ const DERATISATION_CHECKS_MAP = [
   // real submission using Zone "HK"). Matching on this id instead sidesteps both problems entirely.
   ['Station_Id', 'checks_station_station_id'],
 ];
+
+// The rows filled in before the 'Station' question existed had only the free-text 'Derat' code,
+// and that column no longer exists upstream. For each patrol, if its rows without a Station are
+// as many as in the last synced file, keep the last synced rows (which still carry the code);
+// if the patrol was edited since, take the new rows as they are.
+async function keepLegacyDerat(rows, relPath) {
+  let previous;
+  try {
+    previous = JSON.parse(await readFile(new URL(`../${relPath}`, import.meta.url), 'utf-8'));
+  } catch {
+    return rows;
+  }
+  const noStation = (r) => !r.Station;
+  const group = (list) => {
+    const m = new Map();
+    for (const r of list.filter(noStation)) {
+      if (!m.has(r.Identifier)) m.set(r.Identifier, []);
+      m.get(r.Identifier).push(r);
+    }
+    return m;
+  };
+  const before = group(previous);
+  const now = group(rows);
+  let kept = 0;
+  const out = rows.filter((r) => !noStation(r));
+  for (const [id, list] of now) {
+    const old = before.get(id);
+    if (old && old.length === list.length && old.every((r) => r.Derat)) {
+      out.push(...old);
+      kept += old.length;
+    } else {
+      out.push(...list);
+    }
+  }
+  console.log(`  legacy Derat codes kept from the last sync: ${kept} rows`);
+  return out;
+}
 
 const HISTORICAL_MANAGEMENT_UNITS_MAP = [
   ['Identifier', 'survey_id'],
@@ -345,7 +385,8 @@ async function main() {
   const dt = await queryTable(6982, 'Derat Tahiti');
   const es = await queryTable(6997, 'Espece');
   const dr = await queryTable(6981, 'Deratisation');
-  const dc = await queryTable(8446, 'Dératisation Checks', ['survey_id', 'derat']);
+  const dc = await queryTable(8446, 'Dératisation Checks',
+    ['survey_id', 'checks_station_station_id', 'conso']);
   const hist = await queryTable(9447, 'Historical Management Units');
   // 2026-08-25: Marco removed the "% cleaned at the end of the day" / "% cleaned at arrival" /
   // "% evaluation" questions from the NRDS "Habitat Restoration" template (see
@@ -361,7 +402,8 @@ async function main() {
   await writeJson('data/espece.json', mapRows(es, ESPECE_MAP));
 
   await writeJson('data/live/deratisation.json', mapRows(dr, DERATISATION_MAP));
-  await writeJson('data/live/deratisation_checks.json', mapRows(dc, DERATISATION_CHECKS_MAP));
+  await writeJson('data/live/deratisation_checks.json',
+    await keepLegacyDerat(mapRows(dc, DERATISATION_CHECKS_MAP), 'data/live/deratisation_checks.json'));
   await writeJson('data/live/historical_management_units.json', mapRows(hist, HISTORICAL_MANAGEMENT_UNITS_MAP));
 
   // Habitat Restoration's Metabase columns are known to be truncated/mangled by NRDS's own
