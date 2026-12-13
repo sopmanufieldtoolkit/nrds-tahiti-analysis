@@ -2269,7 +2269,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   <div class="card" id="researchCard">
     <h2>5. Research — Invasive Bird Survey (point counts)</h2>
-    <div class="hint">2026-27 campaign on the 57 Tahiti Monarch territories (5 visits each, 10-minute counts): visits done, last counts entered, species and habitat at the count points. A count belongs to a territory if its GPS is within 50 m of the territory point (or, without GPS, if its Station ID is the territory name).</div>
+    <div class="hint">Does understorey restoration keep the Red-vented Bulbul out of Tahiti Monarch territories? Field protocol December 2026 – March 2027 on the 40 territories of Papehue and Hopa (10-minute counts): the protocol, the field calendar, visits per territory, last counts entered, species and habitat at the count points. A count belongs to a territory if its GPS is within 50 m of the territory point (or, without GPS, if its Station ID is the territory name).</div>
     <div class="row" style="margin-bottom:10px;align-items:center;">
       <label class="muted">Valley:
         <select id="researchValley" onchange="setResearchValley(this.value)">
@@ -2277,7 +2277,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         </select>
       </label>
       <label class="muted" id="researchUnblindRow" style="margin-left:auto;">
-        <input type="checkbox" onchange="toggleResearchUnblind(this.checked)"> Show bulbul/myna values now (breaks the pre-registered blinding)
+        <input type="checkbox" onchange="toggleResearchUnblind(this.checked)"> Show bulbul/myna values now (breaks the blinding)
       </label>
     </div>
     <div id="researchContent"><span class="muted">Loading the point counts…</span></div>
@@ -7199,16 +7199,34 @@ function showCuttingVsMaintenanceView(){
    several times, identical in every field but id/created_at) are dropped. The authoritative linking for the paper
    is Research/Analysis_pipeline/join_birds_2026.py (which also uses rat stations); this panel is for following
    the campaign.
-   BLIND by default: bulbul and myna values are hidden until RESEARCH_UNBLIND_DATE — the pre-registered plan says the
-   2026 bulbul data are not looked at before 31 January 2027. */
-const RESEARCH_TERRITORIES = [["Hopa","Adam et eve","Hopa A",0,-17.661259,-149.551516],["Hopa","Apape","Hopa A",1,-17.662675,-149.551539],["Hopa","D93","Hopa A",1,-17.662703,-149.551063],["Hopa","Espoir","Hopa A",0,-17.661766,-149.551757],["Hopa","Falaise","Hopa A",1,-17.661837,-149.552071],["Hopa","Haut de pro","Hopa A",0,-17.662333,-149.55127],["Hopa","Orgue","Hopa A",0,-17.661963,-149.551276],["Hopa","Pepiniere","Hopa A",1,-17.661487,-149.552125],["Hopa","Promontoire","Hopa A",0,-17.662198,-149.551796],["Maruapo","Atae","Maruapo A",1,-17.643449,-149.581633],["Maruapo","Base","Maruapo A",0,-17.645223,-149.582333],["Maruapo","Bulbul","Maruapo A",0,-17.645018,-149.580629],["Maruapo","Cirque","Maruapo A",0,-17.644978,-149.58265],["Maruapo","Courbe","Maruapo A",1,-17.645065,-149.580011],["Maruapo","Crete","Maruapo A",0,-17.644705,-149.583567],["Maruapo","EX T3","Maruapo B",0,-17.645527,-149.588848],["Maruapo","EXT T2","Maruapo B",0,-17.645611,-149.589885],["Maruapo","F4","Maruapo A",0,-17.645136,-149.581413],["Maruapo","Ficus","Maruapo A",0,-17.644617,-149.581806],["Maruapo","Grand gim","Maruapo A",1,-17.64515,-149.578203],["Maruapo","Mara","Maruapo A",1,-17.644601,-149.58143],["Maruapo","Miconia","Maruapo A",1,-17.644921,-149.581768],["Maruapo","Motu","Maruapo A",1,-17.645127,-149.576925],["Maruapo","Ora","Maruapo A",0,-17.645012,-149.582142],["Maruapo","Petit gim","Maruapo A",1,-17.645194,-149.578683],["Maruapo","Tiarei","Maruapo A",1,-17.645173,-149.579296],["Maruapo","Vallon j","Maruapo A",1,-17.643649,-149.582516],["Maruapo","Vi","Maruapo B",0,-17.645528,-149.591233],["Papehue","7 mara","Papehue C",0,-17.658212,-149.568513],["Papehue","Avocat","Papehue A",1,-17.659829,-149.574616],["Papehue","Bambou","Papehue C",0,-17.658639,-149.566546],["Papehue","Banian","Papehue B",0,-17.658417,-149.571655],["Papehue","Bifurc","Papehue C",1,-17.658642,-149.569176],["Papehue","Cage","Papehue B",0,-17.658283,-149.570674],["Papehue","Camps","Papehue B",1,-17.65827,-149.57218],["Papehue","Cascade","Papehue C",1,-17.659433,-149.566328],["Papehue","Clairiere","Papehue A",1,-17.659277,-149.573655],["Papehue","Eboulis","Papehue B",0,-17.658618,-149.570119],["Papehue","Faifai","Papehue A",1,-17.658909,-149.573177],["Papehue","Haut N","Papehue B",0,-17.658085,-149.573003],["Papehue","Millieu N","Papehue B",0,-17.658232,-149.572881],["Papehue","Moana iti","Papehue C",1,-17.658315,-149.566772],["Papehue","Papa","Papehue C",0,-17.658499,-149.566052],["Papehue","Pepiniere","Papehue A",1,-17.659719,-149.574076],["Papehue","Petit cirq","Papehue C",0,-17.658193,-149.568908],["Papehue","Plage","Papehue C",0,-17.658372,-149.568235],["Papehue","Postbanian","Papehue B",0,-17.658421,-149.571288],["Papehue","Puatea","Papehue A",1,-17.659871,-149.573628],["Papehue","Purau","Papehue A",1,-17.659385,-149.575354],["Papehue","Puruhi","Papehue C",0,-17.658669,-149.567842],["Papehue","Q","Papehue C",0,-17.658886,-149.567714],["Papehue","Salangane","Papehue B",0,-17.657943,-149.572454],["Papehue","U19","Papehue A",1,-17.659837,-149.575645],["Papehue","U9","Papehue A",1,-17.660167,-149.574506],["Papehue","Vallon N","Papehue B",0,-17.658426,-149.572744],["Papehue","Vallon R","Papehue A",1,-17.658474,-149.573249],["Papehue","Vieux mape","Papehue B",0,-17.658588,-149.569537]]; // [valley, territory, morning group, contrast ★ (1/0), lat, lon] — the 57 study territories
-const RESEARCH_UNBLIND_DATE = '2027-02-01';
+   2026-12-12: rebuilt on the field protocol Dec 2026 – Mar 2027 (Research Hub): before–after design with group A
+   (restoration ongoing) and group B (controls), Papehue + Hopa only, outing calendar, per-group visit targets, no
+   field work after 31 March 2027, re-analysis from April 2027.
+   BLIND by default: bulbul and myna values are hidden until RESEARCH_UNBLIND_DATE (the April 2027 re-analysis). */
+const RESEARCH_TERRITORIES = [["Hopa","Adam et eve","A",0,-17.661259,-149.551516],["Hopa","Apape","A",1,-17.662675,-149.551539],["Hopa","D93","A",1,-17.662703,-149.551063],["Hopa","Espoir","A",0,-17.661766,-149.551757],["Hopa","Falaise","B",1,-17.661837,-149.552071],["Hopa","Haut de pro","A",0,-17.662333,-149.55127],["Hopa","Orgue","A",0,-17.661963,-149.551276],["Hopa","Pepiniere","B",1,-17.661487,-149.552125],["Hopa","Promontoire","A",0,-17.662198,-149.551796],["Hopa","Vallon i","B",0,-17.66215,-149.550714],["Maruapo","Atae","",1,-17.643449,-149.581633],["Maruapo","Base","",0,-17.645223,-149.582333],["Maruapo","Bulbul","",0,-17.645018,-149.580629],["Maruapo","Cirque","",0,-17.644978,-149.58265],["Maruapo","Courbe","",1,-17.645065,-149.580011],["Maruapo","Crete","",0,-17.644705,-149.583567],["Maruapo","EX T3","",0,-17.645527,-149.588848],["Maruapo","EXT T2","",0,-17.645611,-149.589885],["Maruapo","F4","",0,-17.645136,-149.581413],["Maruapo","Ficus","",0,-17.644617,-149.581806],["Maruapo","Grand gim","",1,-17.64515,-149.578203],["Maruapo","Mara","",1,-17.644601,-149.58143],["Maruapo","Miconia","",1,-17.644921,-149.581768],["Maruapo","Motu","",1,-17.645127,-149.576925],["Maruapo","Ora","",0,-17.645012,-149.582142],["Maruapo","Petit gim","",1,-17.645194,-149.578683],["Maruapo","Tiarei","",1,-17.645173,-149.579296],["Maruapo","Vallon j","",1,-17.643649,-149.582516],["Maruapo","Vi","",0,-17.645528,-149.591233],["Papehue","7 mara","B",0,-17.658212,-149.568513],["Papehue","Avocat","A",1,-17.659829,-149.574616],["Papehue","Bambou","A",0,-17.658639,-149.566546],["Papehue","Banian","B",0,-17.658417,-149.571655],["Papehue","Bifurc","B",1,-17.658642,-149.569176],["Papehue","Cage","B",0,-17.658283,-149.570674],["Papehue","Camps","B",1,-17.65827,-149.57218],["Papehue","Cascade","A",1,-17.659433,-149.566328],["Papehue","Clairiere","B",1,-17.659277,-149.573655],["Papehue","Eboulis","B",0,-17.658618,-149.570119],["Papehue","Faifai","B",1,-17.658909,-149.573177],["Papehue","Fond Papa","A",0,-17.65845,-149.565368],["Papehue","Haut N","A",0,-17.658085,-149.573003],["Papehue","Millieu N","A",0,-17.658232,-149.572881],["Papehue","Moana iti","A",1,-17.658315,-149.566772],["Papehue","Papa","A",0,-17.658499,-149.566052],["Papehue","Pepiniere","B",1,-17.659719,-149.574076],["Papehue","Petit cirq","B",0,-17.658193,-149.568908],["Papehue","Plage","B",0,-17.658372,-149.568235],["Papehue","Postbanian","B",0,-17.658421,-149.571288],["Papehue","Puatea","A",1,-17.659871,-149.573628],["Papehue","Purau","A",1,-17.659385,-149.575354],["Papehue","Puruhi","A",0,-17.658669,-149.567842],["Papehue","Q","A",0,-17.658886,-149.567714],["Papehue","Salangane","A",0,-17.657943,-149.572454],["Papehue","U19","A",1,-17.659837,-149.575645],["Papehue","U9","A",1,-17.660167,-149.574506],["Papehue","Vallon N","A",0,-17.658426,-149.572744],["Papehue","Vallon R","B",1,-17.658474,-149.573249],["Papehue","Vieux mape","B",0,-17.658588,-149.569537]]; // [valley, territory, protocol group (A = restoration ongoing, MU score < 3.5; B = complete or nearly, control; "" = Maruapo, historical data only), contrast ★ of the Nov 2026 plan (1/0), lat, lon] — 59 territories (Vallon i and Fond Papa added 2026-12-12, centroids from Analisi/territori_covariate.csv)
+const RESEARCH_UNBLIND_DATE = '2027-04-01';
 const RESEARCH_BLIND_SPECIES = new Set(['bulbul', 'myna']);
-const RESEARCH_TARGET_VISITS = 5, RESEARCH_MIN_VISITS = 4;
-// 2026-11-24: round 1 started on Tue 24 Nov in Hopa; every round starts on Monday with Hopa (Research Hub planner)
-const RESEARCH_ROUNDS = [['1', '2026-11-24', '2026-12-06'], ['2', '2026-12-07', '2026-12-20'], ['3', '2026-12-21', '2027-01-03'],
-  ['4', '2027-01-04', '2027-01-17'], ['5', '2027-01-18', '2027-01-31']];
-const RESEARCH_GROUP_ORDER = ['Hopa A', 'Papehue A', 'Papehue B', 'Papehue C', 'Maruapo A', 'Maruapo B'];
+// Field protocol Dec 2026 – Mar 2027 (Research Hub, decided 2026-12-12)
+const RESEARCH_PROTOCOL_START = '2026-12-08', RESEARCH_FIELD_END = '2027-03-31';
+const RESEARCH_MIN_DAYS_BETWEEN = 7;
+// visits per territory by 31 March 2027: [target, minimum]
+const RESEARCH_TARGETS = { 'Hopa|A': [6, 4], 'Hopa|B': [6, 4], 'Papehue|A': [4, 3], 'Papehue|B': [3, 2] };
+function researchTarget(t){ return RESEARCH_TARGETS[t[0] + '|' + t[2]] || [0, 0]; }
+// field calendar: [outing, valley, group ('' = all), planned dates, window from, window to, priority]
+// A visit counts for an outing when its date falls in the window (the window absorbs weather delays).
+const RESEARCH_OUTINGS = [
+  ['Papehue, round 1', 'Papehue', '', '14–17 Dec 2026', '2026-12-08', '2027-01-03', 'High'],
+  ['Hopa, outing 1', 'Hopa', '', '21 Dec 2026', '2026-12-08', '2026-12-31', 'High'],
+  ['Hopa, extra outing', 'Hopa', '', '2 Jan 2027', '2027-01-01', '2027-01-08', 'High'],
+  ['Papehue, round 2', 'Papehue', '', '4–7 Jan 2027', '2027-01-04', '2027-01-17', 'High'],
+  ['Hopa, outing 2', 'Hopa', '', '12 Jan 2027', '2027-01-09', '2027-01-19', 'High'],
+  ['Papehue, round 3', 'Papehue', '', '18–21 Jan 2027 (weather reserve 25–29 Jan)', '2027-01-18', '2027-01-31', 'High'],
+  ['Hopa, outing 3', 'Hopa', '', '26 Jan 2027', '2027-01-20', '2027-01-31', 'High'],
+  ['Hopa, February outing', 'Hopa', '', '16 Feb 2027', '2027-02-01', '2027-02-28', 'Medium'],
+  ['Hopa, March outing', 'Hopa', '', '16 Mar 2027', '2027-03-01', '2027-03-31', 'Medium'],
+  ['Papehue, extra round group A', 'Papehue', 'A', 'Feb–Mar 2027, if time allows', '2027-02-01', '2027-03-31', 'Medium']];
+const RESEARCH_GROUP_ORDER = [['Hopa', 'A'], ['Hopa', 'B'], ['Papehue', 'A'], ['Papehue', 'B'], ['Maruapo', '']];
+const RESEARCH_GROUP_LABEL = { A: 'Group A · restoration ongoing (MU score &lt; 3.5)', B: 'Group B · control (MU score ≥ 3.5)', '': 'Historical data only, not in the 2026–27 field plan' };
 const RESEARCH_SPECIES = [['bulbul', 'Red-vented Bulbul'], ['myna', 'Common Myna'], ['wattled', 'Wattled Honeyeater'],
   ['kingfisher', 'Tahiti Kingfisher'], ['pigeon', 'Pigeon vert']];
 let researchUnblind = false, researchValley = 'all', researchLastRows = [];
@@ -7240,12 +7258,13 @@ function researchRows(){
     }
     const contacts = _parseContactLog(r.contact_log);
     const flags = [];
-    if (r.lat == null) flags.push('no GPS');
+    if (r.lat == null) flags.push('no GPS (GPS is mandatory)');
+    if (r.miconia_understorey == null || r.miconia_understorey === '') flags.push('Miconia not recorded');
     if (/^(none|null)?$/i.test(String(r.station_id == null ? '' : r.station_id).trim())) flags.push('no Station ID');
     if (contacts.some(c => !c.dist)) flags.push('contact without distance');
     if (!Array.isArray(contacts) || !contacts.length) flags.push('no contact log');
     const t = String(r.time_start || '').slice(0, 5);
-    if (t && (t < '07:00' || t > '14:00')) flags.push('start outside 07:00–14:00');
+    if (t && (t < '07:00' || t > '12:00')) flags.push('start outside 07:00–12:00');
     if (+r.wind_beaufort >= 4) flags.push('wind ≥ 4 Bft');
     if (/heavy|strong/i.test(r.rain || '')) flags.push('heavy rain');
     // contacts per species: from the contact log when present, else seen+heard totals (first form versions)
@@ -7257,6 +7276,15 @@ function researchRows(){
     });
     return { r, valley, terr, dist, method, contacts, flags, sp, sp30 };
   });
+  // protocol: at least RESEARCH_MIN_DAYS_BETWEEN days between two visits to the same territory (from the protocol start)
+  const byTerr = new Map();
+  out.forEach(x => { if (x.terr && x.r.date >= RESEARCH_PROTOCOL_START){ const k = x.terr[0] + '|' + x.terr[1]; if (!byTerr.has(k)) byTerr.set(k, new Set()); byTerr.get(k).add(x.r.date); } });
+  out.forEach(x => {
+    if (!x.terr || x.r.date < RESEARCH_PROTOCOL_START) return;
+    const prev = [...byTerr.get(x.terr[0] + '|' + x.terr[1])].filter(d => d < x.r.date).sort().pop();
+    if (prev){ const gap = Math.round((new Date(x.r.date + 'T12:00:00') - new Date(prev + 'T12:00:00')) / 864e5);
+      if (gap < RESEARCH_MIN_DAYS_BETWEEN) x.flags.push(`only ${gap} d after the previous visit (min ${RESEARCH_MIN_DAYS_BETWEEN})`); }
+  });
   out.dups = dups;
   return out;
 }
@@ -7265,10 +7293,43 @@ function researchBar(pct, color){
   return `<span style="display:inline-block;vertical-align:middle;width:90px;height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-right:6px;">` +
     `<span style="display:block;height:100%;width:${Math.max(0, Math.min(100, pct))}%;background:${color};"></span></span>`;
 }
-function researchDots(n){
+function researchDots(n, target){
   let s = '';
-  for (let i = 0; i < RESEARCH_TARGET_VISITS; i++) s += `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:2px;background:${i < n ? 'var(--green-dark)' : 'transparent'};border:1.5px solid var(--green-dark);"></span>`;
-  return s + (n > RESEARCH_TARGET_VISITS ? ` <span class="muted">+${n - RESEARCH_TARGET_VISITS}</span>` : '');
+  for (let i = 0; i < target; i++) s += `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:2px;background:${i < n ? 'var(--green-dark)' : 'transparent'};border:1.5px solid var(--green-dark);"></span>`;
+  return s + (n > target ? ` <span class="muted">+${n - target}</span>` : '');
+}
+
+// Field protocol Dec 2026 – Mar 2027, shown above the progress (summary of the Research Hub protocol)
+function researchProtocolHtml(){
+  const li = a => '<ul style="margin:4px 0 8px 18px;padding:0;font-size:12.5px;line-height:1.45;">' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  return `<details class="research-protocol" style="margin:0 0 12px;border:1px solid var(--border);border-radius:8px;padding:6px 10px;">
+    <summary style="cursor:pointer;font-weight:600;">Field protocol December 2026 – March 2027 (read before each outing)</summary>
+    <div style="font-size:12.5px;line-height:1.45;margin-top:6px;">
+      <p style="margin:0 0 6px;"><b>Question.</b> Does understorey management in the restoration units (MU) reduce the use of Tahiti Monarch territories by the Red-vented Bulbul, at the same distance from houses? The work is part of the habitat restoration and invasive-species control of LIFE STOP EXTINCTION.</p>
+      <p style="margin:0 0 6px;"><b>Why this protocol.</b> Earlier counts (2023–2026) compare territories with each other. What is still missing is the change inside the same territory after another year of restoration. Field work ends on <b>31 March 2027</b>: there is no second season, and from April 2027 there is only analysis.</p>
+      <b>Design: before–after with controls</b>${li([
+        '<b>Group A</b>, restoration ongoing (MU score &lt; 3.5): 7 territories in Hopa, 16 in Papehue. They are compared with the earlier campaigns.',
+        '<b>Group B</b>, management complete or nearly (score ≥ 3.5): 3 in Hopa, 14 in Papehue. They cannot change any more and give the trend between years.',
+        'Groups use the Butaud MU survey of December 2025. Group A is confirmed with the December 2026 survey (needed by end of January 2027).',
+        'Maruapo is not visited in 2026–27; its territories stay in the historical data.',
+        'Visits by 31 March: Hopa 6 per territory (4 Dec–Jan + Feb + Mar); Papehue group A 4 (3 rounds + extra round Feb–Mar); Papehue group B 3 (minimum 2).'])}
+      <b>The count</b>${li([
+        'Always the same station at the centre of the territory. <b>GPS is mandatory</b> and must fall inside the territory: counts without GPS or outside the territories cannot be used.',
+        'Exactly <b>10 minutes</b>, form “4. Invasive Bird Survey”.',
+        '<b>All species</b>, each contact with its distance band (0–30, 30–50, 50–100, &gt;100 m), not only the invasive birds. Monarch: seen or heard, number of birds, juveniles.',
+        'Every interaction between bulbul or myna and Monarch (Notes).',
+        'Habitat within 25 m at every visit: Miconia cover, Spathodea flowering, canopy cover (form fields).',
+        'Until the form has fields for them, write in <b>Notes</b>: ripe fruits present (Miconia, <i>Rubus rosifolius</i>, <i>Lantana camara</i>, <i>Psidium cattleianum</i>); understorey density 0–2 m (0–25, 25–50, 50–75, &gt;75%); work in the territory (restoration or rats) in the last 7 days.',
+        'Fixed photo, once in December–January: four photos of the understorey from the station (N, E, S, W).'])}
+      <b>Rules for a balanced design</b>${li([
+        'Every round covers group A and group B territories in the same week.',
+        'Every observer counts territories of both groups. Always enter first name and surname; a new observer does the first 2 counts with an experienced one.',
+        'Change the order of the territories at every round.',
+        'Counts between 07:00 and 12:00, wind 3 Beaufort at most, no heavy rain, at least 7 days between two visits to the same territory.',
+        'No count on a day when the restoration team works in the same territory.',
+        'After every outing, check below that each count is linked to the right territory.'])}
+      <p style="margin:0;"><b>Analysis (April 2027).</b> Occupancy model with the understorey effect split into a between-territory and a within-territory part; the campaign effect is estimated mainly from the group B controls. Habitat measured at the station and native species (kingfisher, fruit dove, Monarch) are analysed as well.</p>
+    </div></details>`;
 }
 
 function renderResearchPanel(){
@@ -7283,46 +7344,60 @@ function renderResearchPanel(){
   const blind = researchIsBlind();
   const rawN = birdSurveys.filter(r => researchValley === 'all' || researchValleyOf(r.valley) === researchValley).length;
   const terrs = RESEARCH_TERRITORIES.filter(t => researchValley === 'all' || t[0] === researchValley);
+  const field = terrs.filter(t => t[2]);   // territories in the field plan (Papehue + Hopa)
   const visits = new Map();
   rows.forEach(x => { if (x.terr){ const k = x.terr[0] + '|' + x.terr[1]; if (!visits.has(k)) visits.set(k, new Set()); visits.get(k).add(x.r.date); } });
   const vOf = t => visits.get(t[0] + '|' + t[1]) || new Set();
-  const campaignVisits = t => [...vOf(t)].filter(d => d >= RESEARCH_ROUNDS[0][1]).length;
-  const nVisited = terrs.filter(t => vOf(t).size).length;
-  const nMin = terrs.filter(t => vOf(t).size >= RESEARCH_MIN_VISITS).length;
-  const nTarget = terrs.filter(t => vOf(t).size >= RESEARCH_TARGET_VISITS).length;
-  const totVisits = terrs.reduce((s, t) => s + vOf(t).size, 0);
-  const goal = terrs.length * RESEARCH_TARGET_VISITS;
+  const pOf = t => [...vOf(t)].filter(d => d >= RESEARCH_PROTOCOL_START && d <= RESEARCH_FIELD_END);   // protocol visits
+  const nVisited = field.filter(t => pOf(t).length).length;
+  const nMin = field.filter(t => pOf(t).length >= researchTarget(t)[1]).length;
+  const nTarget = field.filter(t => pOf(t).length >= researchTarget(t)[0]).length;
+  const totVisits = field.reduce((s, t) => s + Math.min(pOf(t).length, researchTarget(t)[0]), 0);
+  const goal = field.reduce((s, t) => s + researchTarget(t)[0], 0);
   const today = localIsoDate(new Date());
-  const curRound = RESEARCH_ROUNDS.find(r => today >= r[1] && today <= r[2]);
   let h = '';
 
   h += `<div class="hint" style="margin-top:0;">${blind
-    ? `🔒 <b>Blind mode</b>: bulbul and myna values are hidden until ${researchFmtDate(RESEARCH_UNBLIND_DATE)} 2027 (pre-registered plan: no look at the 2026 bulbul data before 31 January 2027). Effort, data checks, other species and habitat are shown.`
+    ? `🔒 <b>Blind mode</b>: bulbul and myna values are hidden until ${researchFmtDate(RESEARCH_UNBLIND_DATE)} 2027, when the counts are re-analysed, so that they cannot influence the field work. Effort, data checks, other species and habitat are shown.`
     : `🔓 Bulbul and myna values are shown.`}</div>`;
+  h += researchProtocolHtml();
 
   h += `<div class="grid3" style="margin-bottom:12px;">
     <div class="stat"><div class="num">${rows.length}</div><div class="lbl">point counts (${rawN} submitted, ${rawN - rows.length} exact duplicates dropped)</div></div>
-    <div class="stat"><div class="num">${nVisited}/${terrs.length}</div><div class="lbl">Monarch territories visited at least once</div></div>
-    <div class="stat"><div class="num">${totVisits}/${goal}</div><div class="lbl">territory visits (target ${RESEARCH_TARGET_VISITS} each) · ${nTarget} territories at ${RESEARCH_TARGET_VISITS}, ${nMin} at ≥ ${RESEARCH_MIN_VISITS}</div></div>
+    <div class="stat"><div class="num">${nVisited}/${field.length}</div><div class="lbl">field-plan territories visited since ${researchFmtDate(RESEARCH_PROTOCOL_START)}</div></div>
+    <div class="stat"><div class="num">${totVisits}/${goal}</div><div class="lbl">protocol visits by ${researchFmtDate(RESEARCH_FIELD_END)} 2027 · ${nTarget} territories at target, ${nMin} at the minimum</div></div>
   </div>`;
 
-  // ---- campaign progress
-  h += `<h3 style="margin:14px 0 6px;">Campaign progress</h3>`;
-  h += `<div class="hint" style="margin:0 0 8px;">${curRound ? `Today is in <b>round ${curRound[0]}</b> (${researchFmtDate(curRound[1])} – ${researchFmtDate(curRound[2])}).` : (today < RESEARCH_ROUNDS[0][1] ? `Round 1 starts on ${researchFmtDate(RESEARCH_ROUNDS[0][1])}.` : 'The campaign window is closed.')} One visit = a distinct day with a count linked to the territory. Visits before 24 November (July–November counts) are included; ★ = contrast territory, visited first in every morning.</div>`;
-  h += `<table class="preview" style="width:100%;font-size:12.5px;margin-bottom:6px;"><thead><tr><th>Round</th><th>Dates</th><th>Territories visited</th></tr></thead><tbody>` +
-    RESEARCH_ROUNDS.map(([n, a, b]) => {
-      const k = terrs.filter(t => [...vOf(t)].some(d => d >= a && d <= b)).length;
-      return `<tr><td>${n}</td><td>${researchFmtDate(a)} – ${researchFmtDate(b)}</td><td>${researchBar(100 * k / (terrs.length || 1), 'var(--green-dark)')}${k}/${terrs.length}</td></tr>`;
-    }).join('') + `</tbody></table>`;
-  RESEARCH_GROUP_ORDER.forEach(g => {
-    const gt = terrs.filter(t => t[2] === g).sort((a, b) => b[3] - a[3] || a[1].localeCompare(b[1]));
+  // ---- field calendar
+  const outings = RESEARCH_OUTINGS.filter(o => researchValley === 'all' || o[1] === researchValley);
+  h += `<h3 style="margin:14px 0 6px;">Field calendar</h3>`;
+  h += `<div class="hint" style="margin:0 0 8px;">${today > RESEARCH_FIELD_END ? 'Field work is closed: from April 2027 only analysis and manuscript.' : `No field work after ${researchFmtDate(RESEARCH_FIELD_END)} 2027.`} One visit = a distinct day with a count linked to the territory; a visit counts for an outing when its date falls in the outing's window (weather delays included). In the Monarch breeding season (August–January) detection is about double, so the December–January outings weigh most.</div>`;
+  if (outings.length) h += `<div style="overflow-x:auto;"><table class="preview" style="width:100%;font-size:12.5px;margin-bottom:6px;"><thead><tr><th>Outing</th><th>Planned</th><th>Priority</th><th>Territories visited</th></tr></thead><tbody>` +
+    outings.map(([name, v, g, planned, a, b, pr]) => {
+      const ot = RESEARCH_TERRITORIES.filter(t => t[0] === v && (!g || t[2] === g));
+      const k = ot.filter(t => [...vOf(t)].some(d => d >= a && d <= b)).length;
+      const now = today >= a && today <= b;
+      return `<tr${now ? ' style="font-weight:600;"' : ''}><td>${escapeHtml(name)}${now ? ' ◀ now' : ''}</td><td>${escapeHtml(planned)}</td><td>${pr}</td><td style="white-space:nowrap;">${researchBar(100 * k / (ot.length || 1), 'var(--green-dark)')}${k}/${ot.length}</td></tr>`;
+    }).join('') + `<tr><td>MU understorey survey Dec 2026 (restoration team, J.-F. Butaud)</td><td>by end of Jan 2027</td><td>High</td><td class="muted">load it in Edit Management Unit → import</td></tr></tbody></table></div>`;
+  else h += `<div class="muted" style="font-size:12.5px;margin-bottom:6px;">No outings planned in this valley for 2026–27.</div>`;
+
+  // ---- visits per territory, by protocol group
+  h += `<h3 style="margin:14px 0 6px;">Visits per territory</h3><div class="hint" style="margin:0 0 6px;">Dots = protocol visits since ${researchFmtDate(RESEARCH_PROTOCOL_START)} against the target. Earlier 2026–27 visits (July – early December) are listed in grey: they count for the analysis, not for the target.</div>`;
+  RESEARCH_GROUP_ORDER.forEach(([v, g]) => {
+    const gt = terrs.filter(t => t[0] === v && t[2] === g).sort((a, b) => a[1].localeCompare(b[1]));
     if (!gt.length) return;
-    const done = gt.filter(t => vOf(t).size >= RESEARCH_TARGET_VISITS).length;
-    h += `<details class="research-group" style="margin:4px 0;"><summary style="cursor:pointer;font-size:13px;"><b>${escapeHtml(g)}</b> <span class="muted">— ${gt.length} territories, ${gt.filter(t => vOf(t).size).length} visited, ${done} complete</span></summary>` +
-      `<table class="preview" style="width:100%;font-size:12.5px;margin:4px 0 8px;"><thead><tr><th>Territory</th><th>Visits</th><th>Dates</th></tr></thead><tbody>` +
+    if (!g){
+      h += `<details class="research-group" style="margin:4px 0;"><summary style="cursor:pointer;font-size:13px;"><b>${escapeHtml(v)}</b> <span class="muted">— ${gt.length} territories · ${RESEARCH_GROUP_LABEL['']}</span></summary>` +
+        `<div class="muted" style="font-size:12px;margin:4px 0 8px;">${gt.map(t => escapeHtml(t[1]) + (vOf(t).size ? ` (${vOf(t).size})` : '')).join(', ')}</div></details>`;
+      return;
+    }
+    const [tg, mn] = RESEARCH_TARGETS[v + '|' + g];
+    const done = gt.filter(t => pOf(t).length >= tg).length;
+    h += `<details class="research-group" style="margin:4px 0;"><summary style="cursor:pointer;font-size:13px;"><b>${escapeHtml(v)} · ${RESEARCH_GROUP_LABEL[g]}</b> <span class="muted">— ${gt.length} territories, target ${tg} visits (min ${mn}), ${gt.filter(t => pOf(t).length).length} visited, ${done} complete</span></summary>` +
+      `<table class="preview" style="width:100%;font-size:12.5px;margin:4px 0 8px;"><thead><tr><th>Territory</th><th>Protocol visits</th><th>Dates</th></tr></thead><tbody>` +
       gt.map(t => {
-        const ds = [...vOf(t)].sort();
-        return `<tr><td>${t[3] ? '<b>★ ' : ''}${escapeHtml(t[1])}${t[3] ? '</b>' : ''}</td><td style="white-space:nowrap;">${researchDots(ds.length)}</td><td class="muted">${ds.map(researchFmtDate).join(', ')}</td></tr>`;
+        const ps = pOf(t).sort(), before = [...vOf(t)].filter(d => d < RESEARCH_PROTOCOL_START).sort();
+        return `<tr><td>${escapeHtml(t[1])}</td><td style="white-space:nowrap;">${researchDots(ps.length, tg)}</td><td>${ps.map(researchFmtDate).join(', ')}${before.length ? ` <span class="muted">${ps.length ? '· ' : ''}before: ${before.map(researchFmtDate).join(', ')}</span>` : ''}</td></tr>`;
       }).join('') + `</tbody></table></details>`;
   });
 
@@ -7334,7 +7409,7 @@ function renderResearchPanel(){
     const r = x.r;
     const birds = RESEARCH_SPECIES.map(([k]) => (blind && RESEARCH_BLIND_SPECIES.has(k)) ? '' : (x.sp[k] ? `${SHORT[k]} ${x.sp[k]}` : ''))
       .filter(Boolean).concat(r.pomarea_detected === true || /^(yes|true|1)$/i.test(String(r.pomarea_detected)) ? ['Monarch ✓'] : []).join(' · ');
-    const where = `${escapeHtml(r.zone || x.valley)}${x.terr ? ' · ' + (x.terr[3] ? '★' : '') + escapeHtml(x.terr[1]) : ''}`;
+    const where = `${escapeHtml(r.zone || x.valley)}${x.terr ? ' · ' + escapeHtml(x.terr[1]) : ''}`;
     return `<tr><td style="white-space:nowrap;">${researchFmtDate(r.date)} ${escapeHtml(String(r.time_start || '').slice(0, 5))}</td><td>${where}</td>` +
       `<td>${escapeHtml(String(r.observer || '').split(' ')[0])}</td><td>${birds || '<span class="muted">—</span>'}</td></tr>`;
   };
@@ -7373,7 +7448,7 @@ function renderResearchPanel(){
     <div style="overflow-x:auto;"><table class="preview" style="width:100%;font-size:12px;"><thead><tr><th>#</th><th>Date</th><th>Start</th><th>Valley · zone</th><th>Territory</th><th>Linked by</th><th>Observer</th><th>Wind · rain</th><th>Checks</th></tr></thead><tbody>` +
     [...rows].sort((a, b) => (b.r.date + (b.r.time_start || '')).localeCompare(a.r.date + (a.r.time_start || ''))).map(x =>
       `<tr><td>${x.r.id}</td><td style="white-space:nowrap;">${researchFmtDate(x.r.date)}</td><td>${escapeHtml(String(x.r.time_start || '').slice(0, 5))}</td><td>${escapeHtml(x.valley)} · ${escapeHtml(x.r.zone || '')}</td>` +
-      `<td>${x.terr ? (x.terr[3] ? '★ ' : '') + escapeHtml(x.terr[1]) : '<span class="muted">—</span>'}</td><td class="muted">${escapeHtml(x.method)}${x.dist != null && x.terr ? ` (${Math.round(x.dist)} m)` : ''}</td>` +
+      `<td>${x.terr ? escapeHtml(x.terr[1]) : '<span class="muted">—</span>'}</td><td class="muted">${escapeHtml(x.method)}${x.dist != null && x.terr ? ` (${Math.round(x.dist)} m)` : ''}</td>` +
       `<td>${escapeHtml(x.r.observer || '')}</td><td>${escapeHtml(String(x.r.wind_beaufort ?? ''))} · ${escapeHtml(x.r.rain || '')}</td><td class="muted">${escapeHtml(x.flags.filter(f => f !== 'no contact log').join(', '))}</td></tr>`).join('') +
     `</tbody></table></div>`;
 
@@ -7387,13 +7462,13 @@ function toggleResearchUnblind(checked){ researchUnblind = checked; renderResear
 
 function downloadResearchCsv(){
   const blind = researchIsBlind();
-  const head = ['id', 'date', 'time_start', 'valley', 'zone', 'station_id', 'lat', 'lon', 'territory', 'contrast_territory', 'linked_by',
+  const head = ['id', 'date', 'time_start', 'valley', 'zone', 'station_id', 'lat', 'lon', 'territory', 'protocol_group', 'contrast_territory_nov2026', 'linked_by',
     'dist_to_territory_m', 'observer', 'wind_beaufort', 'rain', 'sky', 'spathodea_flowering', 'miconia_understorey', 'canopy_cover', 'checks'];
   const sp = RESEARCH_SPECIES.filter(([k]) => !(blind && RESEARCH_BLIND_SPECIES.has(k)));
   sp.forEach(([k]) => head.push(k + '_contacts', k + '_contacts_le30m'));
   const q = v => { const s = v == null ? '' : String(v); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = [head.join(',')].concat(researchLastRows.map(x => [x.r.id, x.r.date, x.r.time_start, x.valley, x.r.zone, x.r.station_id, x.r.lat, x.r.lon,
-    x.terr ? x.terr[1] : '', x.terr ? (x.terr[3] ? 'yes' : 'no') : '', x.method, x.dist == null ? '' : Math.round(x.dist), x.r.observer, x.r.wind_beaufort,
+    x.terr ? x.terr[1] : '', x.terr ? x.terr[2] : '', x.terr ? (x.terr[3] ? 'yes' : 'no') : '', x.method, x.dist == null ? '' : Math.round(x.dist), x.r.observer, x.r.wind_beaufort,
     x.r.rain, x.r.sky, x.r.spathodea_flowering, x.r.miconia_understorey, x.r.canopy_cover, x.flags.join('; ')]
     .concat(sp.flatMap(([k]) => [x.sp[k], x.sp30[k]])).map(q).join(',')));
   const a = document.createElement('a');
