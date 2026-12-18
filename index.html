@@ -5189,6 +5189,33 @@ function nrdsLatLon(r){
   return { lat: isFinite(lat) ? lat : null, lon: isFinite(lon) ? lon : null };
 }
 function nrdsInt(v){ const n = parseInt(v, 10); return isFinite(n) ? n : 0; }
+/* Corrections to NRDS counts confirmed by the observer (Marco, 2026-12-18). NRDS itself is not changed:
+   the original values stay in Metabase and are kept on the row (station_id_original, gps_original).
+   territory: the count belongs to this territory whatever the nearest territory point is (observer's
+   own record; every GPS below is ≤ 41 m from that territory's polygon). gps: the phone position was
+   wrong (system error), the count was made at the usual point of the territory, so the territory point
+   is used. */
+const NRDS_BIRD_EXCLUDE = { 9186366: 'TEST CLAUDE 12/12, not a real count' };
+const NRDS_BIRD_CORRECTIONS = {
+  9194743: { station: 'Avocat', note: 'name typo (trailing space)' },
+  9194747: { territory: 'Clairiere', note: 'GPS 14 m from the Clairiere polygon, nearest point Pepiniere' },
+  9194753: { station: 'Salangane', territory: 'Salangane', note: 'name typo "Salongane"' },
+  9194754: { station: 'Camps', territory: 'Camps', note: 'name typo "Camp"; GPS 3 m from the Camps polygon, nearest point Salangane' },
+  9194755: { territory: 'Banian', gps: [-17.658417, -149.571655], note: 'GPS system error: count made at the usual Banian point' },
+  9194756: { territory: 'Postbanian', note: 'GPS on the Banian/Postbanian polygon boundary, nearest point Banian' },
+  9194757: { territory: 'Cage', note: 'GPS 55 m from the Cage point (22 m from its polygon)' },
+  9194758: { territory: 'Vieux mape', note: 'GPS 5 m from the Vieux mape polygon, nearest point Bifurc' },
+  9194759: { territory: 'Eboulis', gps: [-17.658618, -149.570119], note: 'GPS system error: count made at the usual Eboulis point' },
+};
+function nrdsApplyCorrection(s){
+  const c = NRDS_BIRD_CORRECTIONS[s.nrds_survey_id];
+  if (!c) return s;
+  const o = { ...s, correction_note: 'Corrected 18/12/2026 (observer): ' + c.note };
+  if (c.station){ o.station_id_original = s.station_id; o.station_id = c.station; }
+  if (c.gps){ o.gps_original = [s.lat, s.lon]; [o.lat, o.lon] = c.gps; }
+  if (c.territory) o.territory_confirmed = c.territory;
+  return o;
+}
 function nrdsBirdRowsToSurveys(){
   const contactsBySurvey = new Map();
   // Contacts: the "Contacts" section's own table when Metabase exposes one, otherwise the section's
@@ -5283,7 +5310,7 @@ function nrdsBirdRowsToSurveys(){
   const lu = pastUnitLookupMap();
   const seenSurvey = new Set();
   const surveyRows = (nrdsBirdRaw.main || []).filter(r => { const k = String(r.survey_id); if (seenSurvey.has(k)) return false; seenSurvey.add(k); return true; });
-  return surveyRows.map(r => {
+  return surveyRows.filter(r => !NRDS_BIRD_EXCLUDE[r.survey_id]).map(r => {
     const sid = String(r.survey_id);
     const log = contactsBySurvey.get(sid) || [];
     const valley = String(nrdsPick(r, ['valley_vallee', 'valley']) || '');
@@ -5330,7 +5357,7 @@ function nrdsBirdRowsToSurveys(){
       notes: nrdsPick(r, ['notes']) || null,
       created_at: r.added || r.created || null,
     };
-  }).filter(s => s.date);
+  }).map(nrdsApplyCorrection).filter(s => s.date);
 }
 let _nrdsBirdSig = '[0,0,[]]';
 async function loadNrdsBirdSurveys(){
@@ -7293,7 +7320,10 @@ function researchRows(){
   const out = rows.map(r => {
     const valley = researchValleyOf(r.valley);
     let terr = null, dist = null, method;
-    if (r.lat != null && r.lon != null){
+    const conf = r.territory_confirmed ? RESEARCH_TERRITORIES.find(t => t[0] === valley && t[1] === r.territory_confirmed) : null;
+    if (conf){
+      terr = conf; dist = r.lat != null ? haversineKm(r.lat, r.lon, conf[4], conf[5]) * 1000 : null; method = 'territory confirmed by the observer';
+    } else if (r.lat != null && r.lon != null){
       let best = null, bd = Infinity;
       RESEARCH_TERRITORIES.forEach(t => { if (t[0] !== valley) return; const d = haversineKm(r.lat, r.lon, t[4], t[5]) * 1000; if (d < bd){ bd = d; best = t; } });
       dist = isFinite(bd) ? bd : null;
