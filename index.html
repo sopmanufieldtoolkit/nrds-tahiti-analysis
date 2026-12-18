@@ -5189,32 +5189,16 @@ function nrdsLatLon(r){
   return { lat: isFinite(lat) ? lat : null, lon: isFinite(lon) ? lon : null };
 }
 function nrdsInt(v){ const n = parseInt(v, 10); return isFinite(n) ? n : 0; }
-/* Corrections to NRDS counts confirmed by the observer (Marco, 2026-12-18). NRDS itself is not changed:
-   the original values stay in Metabase and are kept on the row (station_id_original, gps_original).
-   territory: the count belongs to this territory whatever the nearest territory point is (observer's
-   own record; every GPS below is ≤ 41 m from that territory's polygon). gps: the phone position was
-   wrong (system error), the count was made at the usual point of the territory, so the territory point
-   is used. */
+/* Counts linked to the territory recorded in the field (Marco, 2026-12-18). The GPS of these counts is right
+   but lies near the boundary with another territory, so the nearest territory point is the wrong one; every
+   GPS is ≤ 22 m from the polygon of the recorded territory. All other corrections of the 18/12 counts (time
+   −1 h because the clock was 1 h ahead, name typos, Banian and Eboulis GPS set to the territory point after a
+   phone GPS error) were made in NRDS itself, with a note on each record, so NRDS and the app hold the same data. */
 const NRDS_BIRD_EXCLUDE = { 9186366: 'TEST CLAUDE 12/12, not a real count' };
-const NRDS_BIRD_CORRECTIONS = {
-  9194743: { station: 'Avocat', note: 'name typo (trailing space)' },
-  9194747: { territory: 'Clairiere', note: 'GPS 14 m from the Clairiere polygon, nearest point Pepiniere' },
-  9194753: { station: 'Salangane', territory: 'Salangane', note: 'name typo "Salongane"' },
-  9194754: { station: 'Camps', territory: 'Camps', note: 'name typo "Camp"; GPS 3 m from the Camps polygon, nearest point Salangane' },
-  9194755: { territory: 'Banian', gps: [-17.658417, -149.571655], note: 'GPS system error: count made at the usual Banian point' },
-  9194756: { territory: 'Postbanian', note: 'GPS on the Banian/Postbanian polygon boundary, nearest point Banian' },
-  9194757: { territory: 'Cage', note: 'GPS 55 m from the Cage point (22 m from its polygon)' },
-  9194758: { territory: 'Vieux mape', note: 'GPS 5 m from the Vieux mape polygon, nearest point Bifurc' },
-  9194759: { territory: 'Eboulis', gps: [-17.658618, -149.570119], note: 'GPS system error: count made at the usual Eboulis point' },
-};
+const NRDS_BIRD_TERRITORY = { 9194747: 'Clairiere', 9194754: 'Camps', 9194756: 'Postbanian', 9194757: 'Cage', 9194758: 'Vieux mape' };
 function nrdsApplyCorrection(s){
-  const c = NRDS_BIRD_CORRECTIONS[s.nrds_survey_id];
-  if (!c) return s;
-  const o = { ...s, correction_note: 'Corrected 18/12/2026 (observer): ' + c.note };
-  if (c.station){ o.station_id_original = s.station_id; o.station_id = c.station; }
-  if (c.gps){ o.gps_original = [s.lat, s.lon]; [o.lat, o.lon] = c.gps; }
-  if (c.territory) o.territory_confirmed = c.territory;
-  return o;
+  const t = NRDS_BIRD_TERRITORY[s.nrds_survey_id];
+  return t ? { ...s, territory_confirmed: t } : s;
 }
 function nrdsBirdRowsToSurveys(){
   const contactsBySurvey = new Map();
