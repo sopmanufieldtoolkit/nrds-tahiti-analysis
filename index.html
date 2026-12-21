@@ -5202,6 +5202,7 @@ function nrdsApplyCorrection(s){
 }
 function nrdsBirdRowsToSurveys(){
   const contactsBySurvey = new Map();
+  const nrdsEmptySurveys = new Set();
   // Contacts: the "Contacts" section's own table when Metabase exposes one, otherwise the section's
   // columns inside the main table (contact_log_one_row_*, one row per contact, parent repeated) —
   // that is how table 10161 "invasive_birds_surve" came through on 2026-12-11.
@@ -5226,7 +5227,13 @@ function nrdsBirdRowsToSurveys(){
     if (c.template_id != null && +c.template_id !== 7134) continue; // a same-named section of another template
     const bcSp = nrdsPick(c, ['bird_contacts_species', 'other_species_species']);
     if (bcSp != null || nrdsPick(c, ['bird_contacts_detection']) != null){
-      const sp = nrdsCode(bcSp, [['common myna','myna'],['myna','myna'],['red','bulbul'],['bulbul','bulbul'],['wattled','wattled'],['king','kingfisher'],['pigeon','pigeon'],['other','other']]);
+      // "No birds (0)" (species option added 2026-12-21) and older "Other" rows with 0 birds mark an empty
+      // count: no contact, but the visit stays (and is not flagged as missing its contact log).
+      const nRaw = nrdsPick(c, ['bird_contacts_number', 'other_species_number']);
+      if (/^no bird/i.test(String(bcSp || '')) || (nRaw != null && nrdsInt(nRaw) === 0)){
+        nrdsEmptySurveys.add(String(c.survey_id)); continue;
+      }
+      const sp =nrdsCode(bcSp, [['common myna','myna'],['myna','myna'],['red','bulbul'],['bulbul','bulbul'],['wattled','wattled'],['king','kingfisher'],['pigeon','pigeon'],['other','other']]);
       if (!sp) continue;
       const n = Math.min(50, Math.max(1, nrdsInt(nrdsPick(c, ['bird_contacts_number', 'other_species_number']) ?? 1)));
       const f = {
@@ -5338,6 +5345,7 @@ function nrdsBirdRowsToSurveys(){
       monarch_interaction_species: interSpecies.length ? interSpecies.join('|') : null,
       zone_typology: zoneTypology(lu.get(valley + '||' + zone)).type,
       contact_log: log.length ? JSON.stringify(log) : null,
+      no_birds: !log.length && nrdsEmptySurveys.has(sid), // explicit empty count (species 'No birds (0)')
       notes: nrdsPick(r, ['notes']) || null,
       created_at: r.added || r.created || null,
     };
@@ -7323,7 +7331,7 @@ function researchRows(){
     if (r.miconia_understorey == null || r.miconia_understorey === '') flags.push('Miconia not recorded');
     if (/^(none|null)?$/i.test(String(r.station_id == null ? '' : r.station_id).trim())) flags.push('no Station ID');
     if (contacts.some(c => !c.dist)) flags.push('contact without distance');
-    if (!Array.isArray(contacts) || !contacts.length) flags.push('no contact log');
+    if ((!Array.isArray(contacts) || !contacts.length) && !r.no_birds) flags.push('no contact log');
     const t = String(r.time_start || '').slice(0, 5);
     if (t && (t < '07:00' || t > '12:00')) flags.push('start outside 07:00–12:00');
     if (+r.wind_beaufort >= 4) flags.push('wind ≥ 4 Bft');
@@ -7481,7 +7489,7 @@ function renderResearchPanel(){
       .filter(Boolean).concat(researchMonarch(r) ? ['Monarch ✓'] : []).join(' · ');
     const where = `${escapeHtml(r.zone || x.valley)}${x.terr ? ' · ' + escapeHtml(x.terr[1]) : ''}`;
     return `<tr><td style="white-space:nowrap;">${researchFmtDate(r.date)} ${escapeHtml(String(r.time_start || '').slice(0, 5))}</td><td>${where}</td>` +
-      `<td>${escapeHtml(String(r.observer || '').split(' ')[0])}</td><td>${birds || '<span class="muted">—</span>'}</td></tr>`;
+      `<td>${escapeHtml(String(r.observer || '').split(' ')[0])}</td><td>${birds || (r.no_birds ? '<span class="muted">no birds (0)</span>' : '<span class="muted">—</span>')}</td></tr>`;
   };
   const entryTable = list => `<table class="preview" style="width:100%;font-size:12px;"><thead><tr><th>Date</th><th>Zone · territory</th><th>Obs.</th><th>Birds</th></tr></thead><tbody>${list.map(entryRow).join('')}</tbody></table>`;
   h += `<h3 style="margin:16px 0 6px;">Last point counts entered${blind ? ' <span class="muted" style="font-size:12px;font-weight:400;">(bulbul/myna 🔒)</span>' : ''}</h3>` + entryTable(byEntry.slice(0, LAST_N)) +
