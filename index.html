@@ -7242,7 +7242,7 @@ function researchTarget(t){ return RESEARCH_TARGETS[t[0] + '|' + t[2]] || [0, 0]
 // A visit counts for a round when its date falls in the window (the window absorbs weather delays).
 const RESEARCH_OUTINGS = [
   ['Papehue, round 1', 'Papehue', '', '18 Dec 2026 lower + middle valley, 21 Dec upper valley (done, 30 territories)', '2026-12-08', '2027-01-17', 'High', 1, [['18 Dec (done)', '*1+*2'], ['21 Dec (done)', '*3']]],
-  ['Hopa, round 1', 'Hopa', '', 'one day 21–26 Dec 2026', '2026-12-08', '2027-01-17', 'High', 1, [['21–26 Dec', 'all']]],
+  ['Hopa, round 1', 'Hopa', '', '22 Dec 2026 (done, 10 territories)', '2026-12-08', '2027-01-17', 'High', 1, [['22 Dec (done)', 'all']]],
   ['Hopa, round 2', 'Hopa', '', '25 Jan 2027', '2027-01-18', '2027-01-31', 'High', 2, [['25 Jan', 'all']]],
   ['Papehue, round 2', 'Papehue', '', '26–28 Jan 2027 (weather reserve 29 Jan)', '2027-01-18', '2027-01-31', 'High', 2, [['26 Jan', '*1'], ['27 Jan', '*2'], ['28 Jan', '*3'], ['29 Jan', 'reserve']]]];
 const RESEARCH_TERRITORY_INFO = {"Hopa|D93":[1,1.53,3,4328,"all"],"Hopa|Apape":[1,2.09,7,4277,"all"],"Hopa|Haut de pro":[1,2.52,8,4320,"all"],"Hopa|Adam et eve":[1,2.73,8,4336,"all"],"Hopa|Promontoire":[1,3,9,4275,"all"],"Hopa|Espoir":[1,3.31,10,4292,"all"],"Hopa|Orgue":[1,3.38,2,4339,"all"],"Hopa|Vallon i":[3,3.59,4,4381,"all"],"Hopa|Falaise":[3,3.81,3,4261,"all"],"Hopa|Pepiniere":[3,4,1,4270,"all"],"Papehue|Cascade":[1,1,3,2972,"upper"],"Papehue|U9":[1,1.06,4,2156,"lower"],"Papehue|Moana iti":[1,2.1,2,2986,"upper"],"Papehue|Bambou":[1,3,2,2987,"upper"],"Papehue|Fond Papa":[3,3,0,3110,"upper"],"Papehue|Haut N":[1,3,4,2408,"middle"],"Papehue|Millieu N":[1,3,23,2409,"middle"],"Papehue|Papa":[3,3,1,3040,"upper"],"Papehue|Puruhi":[3,3,1,2860,"upper"],"Papehue|Q":[1,3,3,2864,"upper"],"Papehue|Salangane":[1,3,2,2464,"middle"],"Papehue|Purau":[1,3.02,2,2115,"lower"],"Papehue|Vallon N":[1,3.28,15,2411,"middle"],"Papehue|Puatea":[1,3.31,2,2250,"lower"],"Papehue|U19":[1,3.37,7,2066,"lower"],"Papehue|Avocat":[1,3.41,22,2161,"lower"],"Papehue|Clairiere":[2,3.52,24,2280,"lower"],"Papehue|Plage":[2,3.57,10,2835,"upper"],"Papehue|Pepiniere":[2,3.65,24,2212,"lower"],"Papehue|Camps":[2,3.74,13,2470,"middle"],"Papehue|7 mara":[3,3.8,1,2817,"upper"],"Papehue|Vallon R":[2,3.99,16,2365,"lower"],"Papehue|Banian":[2,4,16,2511,"middle"],"Papehue|Bifurc":[2,4,14,2733,"upper"],"Papehue|Cage":[2,4,19,2619,"middle"],"Papehue|Eboulis":[2,4,16,2649,"middle"],"Papehue|Faifai":[2,4,20,2347,"lower"],"Papehue|Petit cirq":[3,4,4,2781,"upper"],"Papehue|Postbanian":[2,4,24,2543,"middle"],"Papehue|Vieux mape":[3,4,7,2704,"middle"]}; // "valley|territory": [trend priority 1–3, MU understorey score Dec 2025 (0–4), historical SOP Manu counts Jan 2023 – Sep 2026 (updated 2026-12-17), distance from the coast road (m), sector of the valley]
@@ -14696,7 +14696,7 @@ function drawTrendChart(series, categories, opts){
 /* ─────── Service Worker registration ─────── */
 // Shown in the Map card (under the offline-map line) so anyone can check which version the phone runs (2026-11-18:
 // phones were silently running a September copy offline — see sw.js v5). Bump on every deploy.
-const APP_BUILD = '2026-11-24c';
+const APP_BUILD = '2026-12-22';
 (function showAppBuild(){
   const el = document.getElementById('appBuildInfo');
   if (el) el.textContent = 'App version ' + APP_BUILD;
