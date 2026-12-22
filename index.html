@@ -7301,6 +7301,7 @@ function researchIsBlind(){ return !researchUnblind && localIsoDate(new Date()) 
 function researchValleyOf(v){ return v === 'Tiapa' ? 'Hopa' : (v === 'Maruapo Aval' || v === 'Vallon Joli') ? 'Maruapo' : v; }
 function researchFmtDate(d){ return d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''; }
 
+const RESEARCH_NAME_MAX_M = 60;
 function researchRows(){
   const seen = new Map(), rows = [], dups = [];
   [...birdSurveys].sort((a, b) => (typeof a.id === "number" && typeof b.id === "number") ? a.id - b.id : String(a.id).localeCompare(String(b.id), undefined, { numeric: true })).forEach(r => {
@@ -7313,8 +7314,15 @@ function researchRows(){
     const valley = researchValleyOf(r.valley);
     let terr = null, dist = null, method;
     const conf = r.territory_confirmed ? RESEARCH_TERRITORIES.find(t => t[0] === valley && t[1] === r.territory_confirmed) : null;
+    // NRDS counts: the territory name written in the field wins over the nearest point when the GPS agrees with it.
+    // Neighbouring points are 30–60 m apart, so a few metres of GPS offset moved counts to the wrong territory
+    // (21/12/2026: Q went to Puruhi, Petit cirq to Bifurc).
+    const sidName = String(r.station_id || '').trim().toLowerCase();
+    const named = (r.source === 'nrds' && sidName && r.lat != null && r.lon != null) ? RESEARCH_TERRITORIES.find(t => t[0] === valley && t[1].toLowerCase() === sidName && haversineKm(r.lat, r.lon, t[4], t[5]) * 1000 <= RESEARCH_NAME_MAX_M) : null;
     if (conf){
       terr = conf; dist = r.lat != null ? haversineKm(r.lat, r.lon, conf[4], conf[5]) * 1000 : null; method = 'territory confirmed by the observer';
+    } else if (named){
+      terr = named; dist = haversineKm(r.lat, r.lon, named[4], named[5]) * 1000; method = 'territory name recorded in NRDS, GPS ≤ ' + RESEARCH_NAME_MAX_M + ' m';
     } else if (r.lat != null && r.lon != null){
       let best = null, bd = Infinity;
       RESEARCH_TERRITORIES.forEach(t => { if (t[0] !== valley) return; const d = haversineKm(r.lat, r.lon, t[4], t[5]) * 1000; if (d < bd){ bd = d; best = t; } });
