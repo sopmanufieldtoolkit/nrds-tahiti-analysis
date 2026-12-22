@@ -2269,7 +2269,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   <div class="card" id="researchCard">
     <h2>5. Research — Invasive Bird Survey (point counts)</h2>
-    <div class="hint">Does understorey restoration keep the Red-vented Bulbul out of Tahiti Monarch territories? Field protocol December 2026 – March 2027 on the 40 territories of Papehue and Hopa (10-minute counts): the protocol, the field calendar, visits per territory, last counts entered, species and habitat at the count points. A count belongs to a territory if its GPS is within 50 m of the territory point (or, without GPS, if its Station ID is the territory name).</div>
+    <div class="hint">Does understorey restoration keep the Red-vented Bulbul out of Tahiti Monarch territories? Field protocol December 2026 – January 2027 on the 40 territories of Papehue and Hopa (10-minute counts): the protocol, the field calendar, visits per territory, last counts entered, species and habitat at the count points. A count belongs to a territory if its GPS is within 50 m of the territory point (or, without GPS, if its Station ID is the territory name).</div>
     <div class="row" style="margin-bottom:10px;align-items:center;">
       <label class="muted">Valley:
         <select id="researchValley" onchange="setResearchValley(this.value)">
@@ -7225,29 +7225,26 @@ function showCuttingVsMaintenanceView(){
    the campaign.
    2026-12-12: rebuilt on the field protocol Dec 2026 – Mar 2027 (Research Hub): before–after design with group A
    (restoration ongoing) and group B (controls), Papehue + Hopa only, round calendar, per-group visit targets, no
-   field work after 31 March 2027, re-analysis from April 2027.
-   BLIND by default: bulbul and myna values are hidden until RESEARCH_UNBLIND_DATE (the April 2027 re-analysis). */
+   field work after January 2027, analysis in February 2027 (2 rounds per valley, decided by Marco on 2026-12-21).
+   BLIND by default: bulbul and myna values are hidden until RESEARCH_UNBLIND_DATE (February 2027,
+   after the data check that decides whether the field work is closed). */
 const RESEARCH_TERRITORIES = [["Hopa","Adam et eve","A",0,-17.661259,-149.551516],["Hopa","Apape","A",1,-17.662675,-149.551539],["Hopa","D93","A",1,-17.662703,-149.551063],["Hopa","Espoir","A",0,-17.661766,-149.551757],["Hopa","Falaise","B",1,-17.661837,-149.552071],["Hopa","Haut de pro","A",0,-17.662333,-149.55127],["Hopa","Orgue","A",0,-17.661963,-149.551276],["Hopa","Pepiniere","B",1,-17.661487,-149.552125],["Hopa","Promontoire","A",0,-17.662198,-149.551796],["Hopa","Vallon i","B",0,-17.66215,-149.550714],["Maruapo","Atae","",1,-17.643449,-149.581633],["Maruapo","Base","",0,-17.645223,-149.582333],["Maruapo","Bulbul","",0,-17.645018,-149.580629],["Maruapo","Cirque","",0,-17.644978,-149.58265],["Maruapo","Courbe","",1,-17.645065,-149.580011],["Maruapo","Crete","",0,-17.644705,-149.583567],["Maruapo","EX T3","",0,-17.645527,-149.588848],["Maruapo","EXT T2","",0,-17.645611,-149.589885],["Maruapo","F4","",0,-17.645136,-149.581413],["Maruapo","Ficus","",0,-17.644617,-149.581806],["Maruapo","Grand gim","",1,-17.64515,-149.578203],["Maruapo","Mara","",1,-17.644601,-149.58143],["Maruapo","Miconia","",1,-17.644921,-149.581768],["Maruapo","Motu","",1,-17.645127,-149.576925],["Maruapo","Ora","",0,-17.645012,-149.582142],["Maruapo","Petit gim","",1,-17.645194,-149.578683],["Maruapo","Tiarei","",1,-17.645173,-149.579296],["Maruapo","Vallon j","",1,-17.643649,-149.582516],["Maruapo","Vi","",0,-17.645528,-149.591233],["Papehue","7 mara","B",0,-17.658212,-149.568513],["Papehue","Avocat","A",1,-17.659829,-149.574616],["Papehue","Bambou","A",0,-17.658639,-149.566546],["Papehue","Banian","B",0,-17.658417,-149.571655],["Papehue","Bifurc","B",1,-17.658642,-149.569176],["Papehue","Cage","B",0,-17.658283,-149.570674],["Papehue","Camps","B",1,-17.65827,-149.57218],["Papehue","Cascade","A",1,-17.659433,-149.566328],["Papehue","Clairiere","B",1,-17.659277,-149.573655],["Papehue","Eboulis","B",0,-17.658618,-149.570119],["Papehue","Faifai","B",1,-17.658909,-149.573177],["Papehue","Fond Papa","A",0,-17.65845,-149.565368],["Papehue","Haut N","A",0,-17.658085,-149.573003],["Papehue","Millieu N","A",0,-17.658232,-149.572881],["Papehue","Moana iti","A",1,-17.658315,-149.566772],["Papehue","Papa","A",0,-17.658499,-149.566052],["Papehue","Pepiniere","B",1,-17.659719,-149.574076],["Papehue","Petit cirq","B",0,-17.658193,-149.568908],["Papehue","Plage","B",0,-17.658372,-149.568235],["Papehue","Postbanian","B",0,-17.658421,-149.571288],["Papehue","Puatea","A",1,-17.659871,-149.573628],["Papehue","Purau","A",1,-17.659385,-149.575354],["Papehue","Puruhi","A",0,-17.658669,-149.567842],["Papehue","Q","A",0,-17.658886,-149.567714],["Papehue","Salangane","A",0,-17.657943,-149.572454],["Papehue","U19","A",1,-17.659837,-149.575645],["Papehue","U9","A",1,-17.660167,-149.574506],["Papehue","Vallon N","A",0,-17.658426,-149.572744],["Papehue","Vallon R","B",1,-17.658474,-149.573249],["Papehue","Vieux mape","B",0,-17.658588,-149.569537]]; // [valley, territory, protocol group (A = restoration ongoing, MU score < 3.5; B = complete or nearly, control; "" = Maruapo, historical data only), contrast ★ of the Nov 2026 plan (1/0), lat, lon] — 59 territories (Vallon i and Fond Papa added 2026-12-12, centroids from Analisi/territori_covariate.csv)
-const RESEARCH_UNBLIND_DATE = '2027-04-01';
+const RESEARCH_UNBLIND_DATE = '2027-02-08';
 const RESEARCH_BLIND_SPECIES = new Set(['bulbul', 'myna']);
-// Field protocol Dec 2026 – Mar 2027 (Research Hub, decided 2026-12-12)
-const RESEARCH_PROTOCOL_START = '2026-12-08', RESEARCH_FIELD_END = '2027-03-31';
+// Field protocol Dec 2026 – Jan 2027 (Research Hub, reduced to 2 rounds per valley on 2026-12-21)
+const RESEARCH_PROTOCOL_START = '2026-12-08', RESEARCH_FIELD_END = '2027-01-31';
 const RESEARCH_MIN_DAYS_BETWEEN = 7;
-// visits per territory by 31 March 2027: [target, minimum]
-const RESEARCH_TARGETS = { 'Hopa|A': [5, 4], 'Hopa|B': [5, 4], 'Papehue|A': [3, 3], 'Papehue|B': [3, 2] };
+// visits per territory by 31 January 2027: [target, minimum]
+const RESEARCH_TARGETS = { 'Hopa|A': [2, 2], 'Hopa|B': [2, 2], 'Papehue|A': [2, 2], 'Papehue|B': [2, 2] };
 function researchTarget(t){ return RESEARCH_TARGETS[t[0] + '|' + t[2]] || [0, 0]; }
 // field calendar (round = one visit to all the territories of a valley; Papehue 3 days, Hopa 1): [name, valley, group ('' = all), planned dates, window from, window to, priority, round (1, 2, 3…: the walking
 // direction alternates between rounds), days: [planned day, sectors walked that day] (sectors in order of trend importance when '*')]
 // A visit counts for a round when its date falls in the window (the window absorbs weather delays).
 const RESEARCH_OUTINGS = [
-  ['Papehue, round 1', 'Papehue', '', '18 Dec 2026 lower + middle valley, 21 Dec upper valley (done, 30 territories)', '2026-12-08', '2027-01-03', 'High', 1, [['18 Dec (done)', '*1+*2'], ['21 Dec (done)', '*3']]],
-  ['Hopa, round 1', 'Hopa', '', 'one day 21–26 Dec 2026', '2026-12-08', '2027-01-08', 'High', 1, [['21–26 Dec', 'all']]],
-  ['Papehue, round 2', 'Papehue', '', '4–7 Jan 2027', '2027-01-04', '2027-01-17', 'High', 2, [['4 Jan', '*1'], ['5 Jan', '*2'], ['6 Jan', '*3'], ['7 Jan', 'reserve']]],
-  ['Hopa, round 2', 'Hopa', '', '12 Jan 2027', '2027-01-09', '2027-01-19', 'High', 2, [['12 Jan', 'all']]],
-  ['Papehue, round 3', 'Papehue', '', '18–21 Jan 2027 (weather reserve 25–29 Jan)', '2027-01-18', '2027-01-31', 'High', 3, [['18 Jan', '*1'], ['19 Jan', '*2'], ['20 Jan', '*3'], ['21 Jan', 'reserve']]],
-  ['Hopa, round 3', 'Hopa', '', '26 Jan 2027', '2027-01-20', '2027-01-31', 'High', 3, [['26 Jan', 'all']]],
-  ['Hopa, round 4', 'Hopa', '', '16 Feb 2027', '2027-02-01', '2027-02-28', 'Medium', 4, [['16 Feb', 'all']]],
-  ['Hopa, round 5', 'Hopa', '', '16 Mar 2027', '2027-03-01', '2027-03-31', 'Medium', 5, [['16 Mar', 'all']]]];
+  ['Papehue, round 1', 'Papehue', '', '18 Dec 2026 lower + middle valley, 21 Dec upper valley (done, 30 territories)', '2026-12-08', '2027-01-17', 'High', 1, [['18 Dec (done)', '*1+*2'], ['21 Dec (done)', '*3']]],
+  ['Hopa, round 1', 'Hopa', '', 'one day 21–26 Dec 2026', '2026-12-08', '2027-01-17', 'High', 1, [['21–26 Dec', 'all']]],
+  ['Hopa, round 2', 'Hopa', '', '25 Jan 2027', '2027-01-18', '2027-01-31', 'High', 2, [['25 Jan', 'all']]],
+  ['Papehue, round 2', 'Papehue', '', '26–28 Jan 2027 (weather reserve 29 Jan)', '2027-01-18', '2027-01-31', 'High', 2, [['26 Jan', '*1'], ['27 Jan', '*2'], ['28 Jan', '*3'], ['29 Jan', 'reserve']]]];
 const RESEARCH_TERRITORY_INFO = {"Hopa|D93":[1,1.53,3,4328,"all"],"Hopa|Apape":[1,2.09,7,4277,"all"],"Hopa|Haut de pro":[1,2.52,8,4320,"all"],"Hopa|Adam et eve":[1,2.73,8,4336,"all"],"Hopa|Promontoire":[1,3,9,4275,"all"],"Hopa|Espoir":[1,3.31,10,4292,"all"],"Hopa|Orgue":[1,3.38,2,4339,"all"],"Hopa|Vallon i":[3,3.59,4,4381,"all"],"Hopa|Falaise":[3,3.81,3,4261,"all"],"Hopa|Pepiniere":[3,4,1,4270,"all"],"Papehue|Cascade":[1,1,3,2972,"upper"],"Papehue|U9":[1,1.06,4,2156,"lower"],"Papehue|Moana iti":[1,2.1,2,2986,"upper"],"Papehue|Bambou":[1,3,2,2987,"upper"],"Papehue|Fond Papa":[3,3,0,3110,"upper"],"Papehue|Haut N":[1,3,4,2408,"middle"],"Papehue|Millieu N":[1,3,23,2409,"middle"],"Papehue|Papa":[3,3,1,3040,"upper"],"Papehue|Puruhi":[3,3,1,2860,"upper"],"Papehue|Q":[1,3,3,2864,"upper"],"Papehue|Salangane":[1,3,2,2464,"middle"],"Papehue|Purau":[1,3.02,2,2115,"lower"],"Papehue|Vallon N":[1,3.28,15,2411,"middle"],"Papehue|Puatea":[1,3.31,2,2250,"lower"],"Papehue|U19":[1,3.37,7,2066,"lower"],"Papehue|Avocat":[1,3.41,22,2161,"lower"],"Papehue|Clairiere":[2,3.52,24,2280,"lower"],"Papehue|Plage":[2,3.57,10,2835,"upper"],"Papehue|Pepiniere":[2,3.65,24,2212,"lower"],"Papehue|Camps":[2,3.74,13,2470,"middle"],"Papehue|7 mara":[3,3.8,1,2817,"upper"],"Papehue|Vallon R":[2,3.99,16,2365,"lower"],"Papehue|Banian":[2,4,16,2511,"middle"],"Papehue|Bifurc":[2,4,14,2733,"upper"],"Papehue|Cage":[2,4,19,2619,"middle"],"Papehue|Eboulis":[2,4,16,2649,"middle"],"Papehue|Faifai":[2,4,20,2347,"lower"],"Papehue|Petit cirq":[3,4,4,2781,"upper"],"Papehue|Postbanian":[2,4,24,2543,"middle"],"Papehue|Vieux mape":[3,4,7,2704,"middle"]}; // "valley|territory": [trend priority 1–3, MU understorey score Dec 2025 (0–4), historical SOP Manu counts Jan 2023 – Sep 2026 (updated 2026-12-17), distance from the coast road (m), sector of the valley]
 const RESEARCH_PRIORITY_LABEL = { 1: '1 · key for the trend (group A with a 2023–26 baseline)', 2: '2 · long control series (group B, ≥ 9 counts 2023–26)', 3: '3 · complement (little or no baseline)' };
 const RESEARCH_SECTOR_LABEL = { lower: 'lower valley', middle: 'middle valley', upper: 'upper valley', all: 'whole valley' };
@@ -7378,16 +7375,17 @@ function researchDots(n, target){
 function researchProtocolHtml(){
   const li = a => '<ul style="margin:4px 0 8px 18px;padding:0;font-size:12.5px;line-height:1.45;">' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
   return `<details class="research-protocol" style="margin:0 0 12px;border:1px solid var(--border);border-radius:8px;padding:6px 10px;">
-    <summary style="cursor:pointer;font-weight:600;">Field protocol December 2026 – March 2027 (read before each round)</summary>
+    <summary style="cursor:pointer;font-weight:600;">Field protocol December 2026 – January 2027 (read before each round)</summary>
     <div style="font-size:12.5px;line-height:1.45;margin-top:6px;">
       <p style="margin:0 0 6px;"><b>Question.</b> Does understorey management in the restoration units (MU) reduce the use of Tahiti Monarch territories by the Red-vented Bulbul, at the same distance from houses? The work is part of the habitat restoration and invasive-species control of LIFE STOP EXTINCTION.</p>
-      <p style="margin:0 0 6px;"><b>Why this protocol.</b> Earlier counts (2023–2026) compare territories with each other. What is still missing is the change inside the same territory after another year of restoration. Field work ends on <b>31 March 2027</b>: there is no second season, and from April 2027 there is only analysis.</p>
+      <p style="margin:0 0 6px;"><b>Why this protocol.</b> Earlier counts (2023–2026) compare territories with each other. What is still missing is the change inside the same territory after another year of restoration. Field work ends on <b>31 January 2027</b>, the end of the Monarch breeding season; in February 2027 the data are checked and analysed.</p>
       <b>Design: before–after with controls</b>${li([
         '<b>Group A</b>, restoration ongoing (MU score &lt; 3.5): 7 territories in Hopa, 16 in Papehue. They are compared with the earlier campaigns.',
         '<b>Group B</b>, management complete or nearly (score ≥ 3.5): 3 in Hopa, 14 in Papehue. They cannot change any more and give the trend between years.',
         'Groups use the Butaud MU survey of December 2025. Group A is confirmed with the December 2026 survey (needed by end of January 2027).',
         'Maruapo is not visited in 2026–27; its territories stay in the historical data.',
-        'Visits by 31 March: Hopa 5 per territory (3 Dec–Jan + Feb + Mar); Papehue 3 (group B minimum 2).'])}
+        'Visits by 31 January: 2 rounds per valley, so 2 visits to every territory.',
+        '<b>Another round only if data are missing</b> (territories without 2 visits, counts that cannot be used, wrong GPS), never because of the result. This is decided in February, before the bulbul and myna values are shown.'])}
       <b>The count</b>${li([
         'Always the same station at the centre of the territory. <b>GPS is mandatory</b> and must fall inside the territory: counts without GPS or outside the territories cannot be used.',
         'Exactly <b>10 minutes</b>, form “4. Invasive Bird Survey”.',
@@ -7403,7 +7401,7 @@ function researchProtocolHtml(){
         'Counts between 07:00 and 12:00, wind 3 Beaufort at most, no heavy rain, at least 7 days between two visits to the same territory.',
         'No count on a day when the restoration team works in the same territory.',
         'After every round, check below that each count is linked to the right territory.'])}
-      <p style="margin:0;"><b>Analysis (April 2027).</b> Occupancy model with the understorey effect split into a between-territory and a within-territory part; the campaign effect is estimated mainly from the group B controls. Habitat measured at the station and native species (kingfisher, fruit dove, Monarch) are analysed as well.</p>
+      <p style="margin:0;"><b>Analysis (February 2027).</b> Occupancy model with the understorey effect split into a between-territory and a within-territory part; the campaign effect is estimated mainly from the group B controls. The share of the territory where native canopy dominates (Butaud survey) is tested together with the understorey and the distance from houses. Habitat measured at the station and native species (kingfisher, fruit dove, Monarch) are analysed as well.</p>
     </div></details>`;
 }
 
@@ -7449,7 +7447,7 @@ function renderResearchPanel(){
     const [tg, mn] = RESEARCH_TARGETS[v + '|' + g];
     return `<li><b>${v} · ${RESEARCH_GROUP_LABEL[g]}</b>: ${gt.length} territories, target ${tg} visits (min ${mn}), ${gt.filter(t => pOf(t).length).length} visited, ${gt.filter(t => pOf(t).length >= tg).length} complete</li>`; };
   h += `<h3 style="margin:14px 0 6px;">Field plan and visits per territory</h3>`;
-  h += `<div class="hint" style="margin:0 0 6px;">${today > RESEARCH_FIELD_END ? 'Field work is closed: from April 2027 only analysis and manuscript.' : `No field work after ${researchFmtDate(RESEARCH_FIELD_END)} 2027.`} <b>Round</b> = one visit to all the territories of a valley (Papehue 3 days, Hopa 1 day). Open a round (▸) for its territories in walking order. <b>Order of the day</b>: the valley sectors with the territories most important for the trend come first; inside a sector the route follows the distance along the valley (nearest territory next, straight-line), starting from the end with the priority-1 territories, and it is walked in the opposite direction at the next round. A visit counts for a round when its date falls in the round's window; dots = protocol visits since ${researchFmtDate(RESEARCH_PROTOCOL_START)} against the target, earlier 2026–27 visits in grey. In the Monarch breeding season (August–January) detection is about double, so the December–January rounds weigh most.</div>`;
+  h += `<div class="hint" style="margin:0 0 6px;">${today > RESEARCH_FIELD_END ? 'Field work is closed: only analysis and manuscript.' : `No field work after ${researchFmtDate(RESEARCH_FIELD_END)} 2027.`} <b>Round</b> = one visit to all the territories of a valley (Papehue 3 days, Hopa 1 day). Open a round (▸) for its territories in walking order. <b>Order of the day</b>: the valley sectors with the territories most important for the trend come first; inside a sector the route follows the distance along the valley (nearest territory next, straight-line), starting from the end with the priority-1 territories, and it is walked in the opposite direction at the next round. A visit counts for a round when its date falls in the round's window; dots = protocol visits since ${researchFmtDate(RESEARCH_PROTOCOL_START)} against the target, earlier 2026–27 visits in grey. In the Monarch breeding season (August–January) detection is about double, so both rounds are done by 31 January.</div>`;
   h += `<ul style="margin:0 0 8px 18px;padding:0;font-size:12.5px;">${sum('Hopa', 'A')}${sum('Hopa', 'B')}${sum('Papehue', 'A')}${sum('Papehue', 'B')}</ul>`;
   const dot = t => { const tg = researchTarget(t)[0]; return researchDots(pOf(t).length, tg); };
   const terrRow = (t, k, a, b) => {
